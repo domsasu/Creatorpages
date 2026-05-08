@@ -1,7 +1,7 @@
 
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { VersionProvider, useFeature } from './VersionContext';
+import { VersionProvider, useFeature, useConcept } from './VersionContext';
 import { AuthProvider, useAuth } from './AuthContext';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -64,6 +64,7 @@ const AppContent: React.FC = () => {
   const roleDescriptionOn = useFeature('roleDescriptionPage') === true;
   const creatorsDirectoryOn = useFeature('videoCardLinkouts') === true;
   const communityHubOn = useFeature('communityHub') === true;
+  const qaConcept = useConcept('qa') ?? 'submit';
 
   // Initialize state with the constant data so we can modify it (e.g. mark as completed)
   const [courseData, setCourseData] = useState<CourseData>(COURSE_DATA);
@@ -816,12 +817,20 @@ const AppContent: React.FC = () => {
 
   const navigateToQABoard = useCallback(() => {
     if (communityHubOn) {
-      // Ask is now a global modal — no longer its own page.
+      // Concept-aware dispatch (Item 1):
+      //   submit / adjacent → global "Ask Coursera" modal (private, suggest-to-team)
+      //   slido / polls     → full QA board page (public Q&A surface)
+      // Keeps "one Ask surface per audience" — the verb routes to whichever audience
+      // the active version's concept is testing.
+      if (qaConcept === 'slido' || qaConcept === 'polls') {
+        setCurrentView('qa-board');
+        return;
+      }
       setAskModalOpen(true);
       return;
     }
     setCurrentView('qa-board');
-  }, [communityHubOn]);
+  }, [communityHubOn, qaConcept]);
 
   const navigateToCreators = useCallback(() => {
     if (communityHubOn) {
@@ -941,6 +950,7 @@ const AppContent: React.FC = () => {
             onNavigateToFeed={navigateToFeed}
             onTakeSkillAssessment={navigateToAssessment}
             onNavigateToQABoard={navigateToQABoard}
+            onOpenAskModal={() => setAskModalOpen(true)}
             onNavigateToCreator={navigateToCreatorProfile}
             onNavigateToCourseXDP={navigateToCourseXDP}
             dailyTimeGoal={dailyTimeGoal}

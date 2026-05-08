@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useVersion, useFeature, useConcept } from '../VersionContext';
+import { useVersion, useFeature } from '../VersionContext';
 import { useAuth } from '../AuthContext';
 import {
   JOINABLE_FEED_COHORT_IDS,
@@ -16,8 +16,10 @@ import { DIRECTORY } from './CreatorsDirectory';
 import { useFeedSavedClips, useFeedBookmarkedClips, useCelebratedClips } from './feed/feedSavedClips';
 import { FEED_COHORT_META } from '../constants/feedCohorts';
 import { useFollowedCreators } from './feed/followedCreators';
-import { FeedAskQuestion } from './feed/FeedAskQuestion';
 import { Icons } from './Icons';
+// Item 1 of design critique: the inline FeedAskQuestion composer used to render
+// at the top of this page. It has been consolidated into the single end-of-feed
+// AskEndOfFeedCard on Home. Component file kept on disk but no longer imported.
 
 const FEED_PAGE_SIZE = 5;
 
@@ -52,8 +54,6 @@ export const FeedPage: React.FC<FeedPageProps> = ({
   const videoCardLinkoutsOn = useFeature('videoCardLinkouts') === true;
   const dualSaveOn = useFeature('videoCardDualSave') === true;
   const feedSegmentationOn = useFeature('feedSegmentation') === true;
-  const askQuestionBoardOn = useFeature('askQuestionBoard') === true;
-  const qaConcept = useConcept('qa');
   const [segment, setSegment] = useState<FeedSegment>('all');
   const { isLoggedIn } = useAuth();
   const onCourseClick = videoCardLinkoutsOn ? onNavigateToCourseXDP : undefined;
@@ -220,11 +220,9 @@ export const FeedPage: React.FC<FeedPageProps> = ({
       >
         <div className="relative z-10 max-w-[1440px] mx-auto px-4 md:px-6 pb-4 md:pb-5 pt-4 md:pt-5">
           <div id="feed-page-videos" data-site-surface="feed" className="max-w-[680px] mx-auto">
-            {/* V3 Submit-a-q concept: inline Ask Coursera composer at the top of the feed (private, no public list).
-                Suppressed when the Feed is hosted inside CommunityHub — the Ask sub-tab handles this instead. */}
-            {askQuestionBoardOn && qaConcept === 'submit' && !hostedInCommunityHub ? (
-              <FeedAskQuestion onRequireSignIn={onRequestSignIn} />
-            ) : null}
+            {/* Item 1: the inline FeedAskQuestion composer used to render here
+                (gated by `askQuestionBoardOn && qaConcept === 'submit'`). It has
+                been consolidated into the single end-of-feed Ask card on Home. */}
             {/* Top bar: page title + Search/Filter icons.
                 Category pills are always inside the filter panel (never inline). */}
             <div className="flex items-start gap-2 mb-3">

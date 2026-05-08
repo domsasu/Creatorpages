@@ -13,6 +13,7 @@ import {
 import { useVersion, useFeature } from '../VersionContext';
 import { FeedHero } from './feed/FeedHero';
 import { MiniFeed } from './MiniFeed';
+import { AskEndOfFeedCard } from './feed/AskEndOfFeedCard';
 import { LiveEventBlock, SAMPLE_LIVE_EVENTS } from './feed/LiveEventBlock';
 import { DIRECTORY, type DirectoryEntry } from './CreatorsDirectory';
 import { useFollowedCreators } from './feed/followedCreators';
@@ -42,6 +43,8 @@ interface HomeProps {
   onTakeSkillAssessment?: () => void;
   /** V3: route to the Q&A board (Submit-a-Q ingress). */
   onNavigateToQABoard?: () => void;
+  /** V3: open the global Ask Coursera modal directly (used by the end-of-feed Ask card). */
+  onOpenAskModal?: () => void;
   /** V3: open a creator profile (used by Live event host link). */
   onNavigateToCreator?: (name: string) => void;
   /** V3: open a course / content XDP page. */
@@ -548,6 +551,7 @@ export const Home: React.FC<HomeProps> = ({
     assessmentResults,
     onNavigateToDashboard,
     onNavigateToFeed,
+    onOpenAskModal,
     onTakeSkillAssessment,
     onNavigateToQABoard,
     onNavigateToCreator,
@@ -768,6 +772,9 @@ export const Home: React.FC<HomeProps> = ({
               />
             )}
 
+            {/* (Item 1: AskEndOfFeedCard rendered at the very bottom of Home —
+                see end of the white content area below.) */}
+
             {/* Continue / Goals / Streak */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <button
@@ -821,25 +828,8 @@ export const Home: React.FC<HomeProps> = ({
               onCreatorClick={onNavigateToCreator}
             />
 
-            {/* Submit a question / request for content */}
-            {onNavigateToQABoard && (
-              <div className="rounded-[var(--cds-border-radius-200)] bg-white/80 backdrop-blur-sm border border-[var(--cds-color-grey-100)] p-4 flex items-center gap-4">
-                <span className="shrink-0 flex h-10 w-10 items-center justify-center rounded-[var(--cds-border-radius-100)] bg-[var(--cds-color-blue-25)] text-[var(--cds-color-blue-700)]">
-                  <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>forum</span>
-                </span>
-                <div className="flex-1 min-w-0">
-                  <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">Request content or submit a question</p>
-                  <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">Ask instructors and creators anything — vote on what you want covered next.</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={onNavigateToQABoard}
-                  className="shrink-0 cds-action-secondary bg-[var(--cds-color-blue-700)] text-white px-4 py-2 rounded-[var(--cds-border-radius-100)] hover:bg-[var(--cds-color-blue-800)] transition-colors"
-                >
-                  Submit a Q
-                </button>
-              </div>
-            )}
+            {/* (Item 1: the mid-page "Submit a Q" card was consolidated into the
+                single end-of-MiniFeed AskEndOfFeedCard above.) */}
           </div>
         </div>
 
@@ -1088,6 +1078,16 @@ export const Home: React.FC<HomeProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Bottom-of-feed Ask card — single canonical "Ask" ingress on Home (Item 1).
+            Concept-aware (submit/slido/polls/adjacent). Hides itself when
+            `askQuestionBoard` feature is off (e.g. V2). */}
+        {onOpenAskModal && onNavigateToQABoard ? (
+          <AskEndOfFeedCard
+            onOpenAskModal={onOpenAskModal}
+            onNavigateToQABoard={onNavigateToQABoard}
+          />
+        ) : null}
 
       </div>
     </div>
