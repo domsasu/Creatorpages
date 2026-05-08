@@ -1,0 +1,12 @@
+# Prototype snapshots — one line per checkpoint (newest first)
+# Timestamps in local time (America/Los_Angeles).
+# Restore: git show <hash> | git checkout <hash> -- <path> | git reset --hard <hash> (destructive)
+
+---
+2026-05-08  f7236ff  snapshot: pre-Item-1 ask consolidation baseline
+Summary: Marker before consolidating "Ask" surfaces (design critique item #1).
+Today the prototype has 4+ Ask ingresses doing 2+ different jobs (private
+suggest-to-team vs public Q&A). Plan: introduce a single end-of-MiniFeed CTA on
+Home, drive variant via the `qa` concept track, remove inline FeedAskQuestion
+from FeedPage. Creator-profile CTA deferred. No code changes in this commit —
+this is a clean baseline to revert to if Item 1 goes sideways.
