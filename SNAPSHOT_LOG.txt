@@ -3,7 +3,7 @@
 # Restore: git show <hash> | git checkout <hash> -- <path> | git reset --hard <hash> (destructive)
 
 ---
-2026-05-08  f7236ff  snapshot: pre-Item-1 ask consolidation baseline
+2026-05-08  d0ed609  snapshot: pre-Item-1 ask consolidation baseline
 Summary: Marker before consolidating "Ask" surfaces (design critique item #1).
 Today the prototype has 4+ Ask ingresses doing 2+ different jobs (private
 suggest-to-team vs public Q&A). Plan: introduce a single end-of-MiniFeed CTA on
