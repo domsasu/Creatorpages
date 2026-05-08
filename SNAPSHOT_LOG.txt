@@ -3,6 +3,14 @@
 # Restore: git show <hash> | git checkout <hash> -- <path> | git reset --hard <hash> (destructive)
 
 ---
+2026-05-08  1502d59  snapshot: Item 1 — single canonical Ask card at bottom of Home
+Summary: Consolidates four+ Ask surfaces into one thin, concept-aware card at
+the bottom of Home (private modal for submit/adjacent, full board page for
+slido/polls). Hides on V2. Removed inline FeedAskQuestion + old mid-page
+Submit-a-Q card. navigateToQABoard now concept-aware. Creator-profile CTA
+deferred. Baseline before this work: d0ed609.
+
+---
 2026-05-08  d0ed609  snapshot: pre-Item-1 ask consolidation baseline
 Summary: Marker before consolidating "Ask" surfaces (design critique item #1).
 Today the prototype has 4+ Ask ingresses doing 2+ different jobs (private
