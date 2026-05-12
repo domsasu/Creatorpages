@@ -3,6 +3,17 @@
 # Restore: git show <hash> | git checkout <hash> -- <path> | git reset --hard <hash> (destructive)
 
 ---
+2026-05-08  9dd5177  snapshot: Items 2 & 3 — creator profile boilerplate + banner contrast
+Summary: Creator profile redesigned. (#2) Added editorialBio field + wrote 14
+unique one-liner bios; reordered sections so "Created by {partner}" leads;
+replaced fake testimonials with honest stats block; replaced always-same-3
+Recommended creators with per-creator getRecommendedFor; consolidated
+"Recommended" + "Also viewed" into one Similar creators section. (#3) Hero
+redesigned to white bg + brand-color top stripe — eliminates WCAG AA failures
+on light-brand partners (U London / U Michigan). Baseline before this work:
+1502d59.
+
+---
 2026-05-08  1502d59  snapshot: Item 1 — single canonical Ask card at bottom of Home
 Summary: Consolidates four+ Ask surfaces into one thin, concept-aware card at
 the bottom of Home (private modal for submit/adjacent, full board page for
