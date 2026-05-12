@@ -93,3 +93,13 @@ Summary: V1 Home now leads with the cinematic FeedHero video preview
 MiniFeed. MiniFeed moved down to sit above "Creators to follow" so users
 see content before being asked to follow people. Gated on splashyHeroVideo
 flag. V2 unchanged (MiniFeed stays at top). Baseline before: a89aef9.
+
+---
+2026-05-08  d774779  snapshot: profile reorder + Home V1 sidebar + Directory carousels
+Summary: (B) Creator profile reorder — Live event + Challenges promoted to
+positions 3-4 (after stats) so the "Save my seat" RSVP and Join CTAs aren't
+buried. Cohorts demoted to position 7. (Home) FeedHero now takes 2/3 width
+on V1; Continue/Goals/Streak cards stack vertically on the right 1/3.
+(A) Creators directory: added "Editor's picks" + "Trending this week"
+horizontal carousels above the full grid. Carousels hidden when search/
+filter active. Grid relabeled "All creators (N)". Baseline before: 77db4c9.
