@@ -12,6 +12,7 @@ import { DATA_SCIENCE_DISCIPLINE_SLUG } from '../constants/feedPreviewVideos';
 import { FeedPageCategoryPills } from './feed/FeedPageCategoryPills';
 import { FEED_PAGE_CATEGORY_CHIPS } from '../constants/feedPageCategories';
 import { FeedTimeline, type FeedCreatorSlot } from './feed/FeedTimeline';
+import { FeedShortsStack } from './feed/FeedShortsStack';
 import { DIRECTORY } from './CreatorsDirectory';
 import { useFeedSavedClips, useFeedBookmarkedClips, useCelebratedClips } from './feed/feedSavedClips';
 import { FEED_COHORT_META } from '../constants/feedCohorts';
@@ -29,6 +30,9 @@ import { Icons } from './Icons';
 const FEED_PAGE_SIZE = 20;
 
 type FeedSegment = 'all' | 'following' | 'foryou';
+/** Feed presentation mode. Shorts = vertical 9:16 video stack (default,
+ * video-only). Mixed = the original FeedTimeline with all media types. */
+type FeedMode = 'shorts' | 'mixed';
 
 export interface FeedPageProps {
   onNavigateToSaved?: () => void;
@@ -60,6 +64,9 @@ export const FeedPage: React.FC<FeedPageProps> = ({
   const dualSaveOn = useFeature('videoCardDualSave') === true;
   const feedSegmentationOn = useFeature('feedSegmentation') === true;
   const [segment, setSegment] = useState<FeedSegment>('all');
+  // Item: feed mode toggle — Shorts (default, video-only) vs Mixed
+  // (original card timeline with all media types).
+  const [feedMode, setFeedMode] = useState<FeedMode>('shorts');
   const { isLoggedIn } = useAuth();
   const onCourseClick = videoCardLinkoutsOn ? onNavigateToCourseXDP : undefined;
   const onCreatorClick = videoCardLinkoutsOn ? onNavigateToCreator : undefined;
@@ -267,7 +274,34 @@ export const FeedPage: React.FC<FeedPageProps> = ({
                   />
                 )}
               </div>
-              <div className="flex items-center gap-1 shrink-0 pt-1">
+              <div className="flex items-center gap-2 shrink-0 pt-1">
+                {/* Mode toggle — Shorts (default, video-only) vs Mixed
+                    (cards: video + article + podcast). */}
+                <div
+                  role="tablist"
+                  aria-label="Feed presentation mode"
+                  className="inline-flex p-0.5 rounded-[var(--cds-border-radius-400)] bg-[var(--cds-color-grey-50)]"
+                >
+                  {(['shorts', 'mixed'] as const).map((m) => {
+                    const active = feedMode === m;
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setFeedMode(m)}
+                        className={`px-3 py-1 cds-body-tertiary rounded-[var(--cds-border-radius-400)] transition-colors ${
+                          active
+                            ? 'bg-[var(--cds-color-white)] text-[var(--cds-color-grey-975)] shadow-sm'
+                            : 'text-[var(--cds-color-grey-700)] hover:text-[var(--cds-color-grey-975)]'
+                        }`}
+                      >
+                        {m === 'shorts' ? 'Shorts' : 'Mixed'}
+                      </button>
+                    );
+                  })}
+                </div>
                 <button
                   type="button"
                   aria-pressed={searchOpen}
@@ -436,6 +470,21 @@ export const FeedPage: React.FC<FeedPageProps> = ({
                     : 'Try a different cohort or clear the filters.'}
                 </p>
               </div>
+            ) : feedMode === 'shorts' ? (
+              <FeedShortsStack
+                cohortId={activeCohortId ?? 'all'}
+                items={videoItems}
+                activeDisciplineSlugs={[...disciplineSlugsForQuery]}
+                feedClipStableId={feedClipStableId}
+                isClipSaved={isSaved}
+                onToggleSave={onToggleSaveWithHeaderMotion}
+                isClipBookmarked={dualSaveOn ? bookmarks.isSaved : undefined}
+                onToggleBookmark={dualSaveOn ? onToggleBookmark : undefined}
+                onShareItem={onShareClip}
+                onCreatorClick={onCreatorClick}
+                isCreatorFollowed={isCreatorFollowed}
+                onToggleFollow={onToggleCreatorFollow}
+              />
             ) : (
               <FeedTimeline
                 cohortId={activeCohortId ?? 'all'}
