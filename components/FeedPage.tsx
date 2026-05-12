@@ -178,21 +178,46 @@ export const FeedPage: React.FC<FeedPageProps> = ({
     return out;
   }, [streamCohortIds, disciplineSlugsForQuery, feedSegmentationOn, segment, isCreatorFollowed, searchQuery]);
 
-  // Creator discovery slots — injected between every 4 feed items
+  // Creator discovery slots — injected between every 4 feed items.
+  // Each slot now carries a sample clip + a "Because X" reason so the
+  // inline card looks like a content card (Sponsored disclosure + Because)
+  // instead of a bare creator-suggestion strip.
   const discoverySlots = useMemo<FeedCreatorSlot[]>(() => {
+    const formatFollowers = (n: number): string => {
+      if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+      if (n >= 1_000) return `${Math.round(n / 1_000)}K`;
+      return `${n}`;
+    };
+    const buildBecause = (groups: string[], topics: string[]): string => {
+      const g = groups[0]?.toLowerCase() ?? '';
+      if (g.includes('career')) return 'Because you’re exploring career changes';
+      if (g.includes('ai')) return 'Because you follow AI creators';
+      if (g.includes('coursera')) return 'Because you’re on Coursera';
+      const t = topics[0] ?? 'your interests';
+      return `Because you’re exploring ${t}`;
+    };
     return DIRECTORY
       .filter((e) => !isCreatorFollowed(e.name))
       .slice(0, 6)
-      .map((e) => ({
-        name: e.name,
-        blurb: e.blurb,
-        tags: e.tags.slice(0, 3),
-        brand: e.brand,
-        followers: e.followers,
-        isFollowed: isCreatorFollowed(e.name),
-        onToggle: () => toggleCreatorFollow(e.name),
-        onOpen: () => onCreatorClick?.(e.name),
-      }));
+      .map((e) => {
+        // Parse the directory's recentItem ("Title · 4 min") into title + meta.
+        const recent = e.recentItem ?? '';
+        const [rawTitle, ...rest] = recent.split(' · ');
+        const meta = rest.join(' · ') || undefined;
+        const title = rawTitle || `Latest from ${e.name}`;
+        return {
+          name: e.name,
+          blurb: e.blurb,
+          tags: e.tags.slice(0, 3),
+          brand: e.brand,
+          followers: formatFollowers(e.followerCount),
+          isFollowed: isCreatorFollowed(e.name),
+          onToggle: () => toggleCreatorFollow(e.name),
+          onOpen: () => onCreatorClick?.(e.name),
+          sampleItem: { title, type: 'video' as const, meta },
+          becauseReason: buildBecause(e.groups, e.topics),
+        };
+      });
   }, [isCreatorFollowed, toggleCreatorFollow, onCreatorClick]);
 
   const pageCount = Math.max(1, Math.ceil(videoItems.length / FEED_PAGE_SIZE));
