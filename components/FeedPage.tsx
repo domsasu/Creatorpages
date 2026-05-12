@@ -67,6 +67,9 @@ export const FeedPage: React.FC<FeedPageProps> = ({
   // Item: feed mode toggle — Shorts (default, video-only) vs Mixed
   // (original card timeline with all media types).
   const [feedMode, setFeedMode] = useState<FeedMode>('shorts');
+  // Item 6: cohort filter is demoted to a disclosure inside the panel
+  // (most users haven't joined cohorts; collapsing avoids noise).
+  const [cohortsExpanded, setCohortsExpanded] = useState(false);
   const { isLoggedIn } = useAuth();
   const onCourseClick = videoCardLinkoutsOn ? onNavigateToCourseXDP : undefined;
   const onCreatorClick = videoCardLinkoutsOn ? onNavigateToCreator : undefined;
@@ -336,6 +339,70 @@ export const FeedPage: React.FC<FeedPageProps> = ({
               </div>
             </div>
 
+            {/* Item 6: Source segment promoted to a top-level pill row.
+                Source is identity-shaped ("who do I want to hear from?"),
+                not refinement-shaped — it belongs above the fold, not
+                buried inside the filter panel. */}
+            {feedSegmentationOn ? (
+              <div role="tablist" aria-label="Feed source" className="flex flex-wrap items-center gap-1.5 mb-3">
+                {(
+                  [
+                    { id: 'foryou' as const, label: 'For you' },
+                    { id: 'following' as const, label: 'Following' },
+                    { id: 'all' as const, label: 'All' },
+                  ]
+                ).map((s) => {
+                  const active = segment === s.id;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setSegment(s.id)}
+                      className={`px-3 py-1 cds-body-tertiary rounded-[var(--cds-border-radius-400)] transition-colors ${
+                        active
+                          ? 'bg-[var(--cds-color-grey-975)] text-white'
+                          : 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] hover:bg-[var(--cds-color-grey-100)]'
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            {/* Item 6: active filter chips visible outside the panel. Users
+                can see what's filtering and one-click clear without
+                re-opening the panel. */}
+            {(categorySlug !== null || activeCohortId !== null) ? (
+              <div className="flex flex-wrap items-center gap-1.5 mb-3">
+                {categorySlug !== null ? (
+                  <button
+                    type="button"
+                    onClick={() => onCategoryChange(null)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 cds-body-tertiary rounded-[var(--cds-border-radius-400)] bg-[var(--cds-color-blue-25)] text-[var(--cds-color-blue-800)] hover:bg-[var(--cds-color-blue-50,var(--cds-color-blue-25))]"
+                    aria-label={`Remove category filter ${FEED_PAGE_CATEGORY_CHIPS.find((c) => c.slug === categorySlug)?.label ?? categorySlug}`}
+                  >
+                    Category: {FEED_PAGE_CATEGORY_CHIPS.find((c) => c.slug === categorySlug)?.label ?? categorySlug}
+                    <span className="material-symbols-rounded" style={{ fontSize: '14px' }} aria-hidden>close</span>
+                  </button>
+                ) : null}
+                {activeCohortId !== null ? (
+                  <button
+                    type="button"
+                    onClick={() => setActiveCohortId(null)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 cds-body-tertiary rounded-[var(--cds-border-radius-400)] bg-[var(--cds-color-blue-25)] text-[var(--cds-color-blue-800)] hover:bg-[var(--cds-color-blue-50,var(--cds-color-blue-25))]"
+                    aria-label={`Remove cohort filter ${FEED_COHORT_META[activeCohortId].pillLabel}`}
+                  >
+                    Cohort: {FEED_COHORT_META[activeCohortId].pillLabel}
+                    <span className="material-symbols-rounded" style={{ fontSize: '14px' }} aria-hidden>close</span>
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+
             {searchOpen ? (
               <div className="relative mb-3">
                 <input
@@ -352,110 +419,102 @@ export const FeedPage: React.FC<FeedPageProps> = ({
               </div>
             ) : null}
 
+            {/* Item 6: Filter panel — now Category-primary with Cohort
+                demoted behind a disclosure. Source is no longer in the
+                panel (it moved up to a top-level segment row). */}
             {filtersOpen ? (
               <div className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4 mb-4 space-y-3">
-                {/* Category filter — shown for all feed modes */}
-                <div role="tablist" aria-label="Filter videos by category" className="flex flex-wrap items-center gap-2">
-                  <span className="cds-body-tertiary text-[var(--cds-color-grey-600)] mr-1">Category:</span>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={categorySlug === null}
-                    onClick={() => onCategoryChange(null)}
-                    className={`px-3 py-1.5 cds-body-tertiary rounded-[var(--cds-border-radius-400)] transition-colors ${
-                      categorySlug === null
-                        ? 'bg-[var(--cds-color-blue-700)] text-white'
-                        : 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-900)] hover:bg-[var(--cds-color-grey-100,var(--cds-color-grey-50))]'
-                    }`}
-                  >
-                    All
-                  </button>
-                  {FEED_PAGE_CATEGORY_CHIPS.map(({ slug, label }) => {
-                    const active = categorySlug === slug;
-                    return (
-                      <button
-                        key={slug}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => onCategoryChange(active ? null : slug)}
-                        className={`px-3 py-1.5 cds-body-tertiary rounded-[var(--cds-border-radius-400)] transition-colors ${
-                          active
-                            ? 'bg-[var(--cds-color-blue-700)] text-white'
-                            : 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-900)] hover:bg-[var(--cds-color-grey-100,var(--cds-color-grey-50))]'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div role="tablist" aria-label="Filter videos by cohort" className="flex flex-wrap items-center gap-2">
-                  <span className="cds-body-tertiary text-[var(--cds-color-grey-600)] mr-1">Cohort:</span>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={activeCohortId === null}
-                    onClick={() => setActiveCohortId(null)}
-                    className={`px-3 py-1.5 cds-body-tertiary rounded-[var(--cds-border-radius-400)] transition-colors ${
-                      activeCohortId === null
-                        ? 'bg-[var(--cds-color-blue-700)] text-white'
-                        : 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-900)] hover:bg-[var(--cds-color-grey-100,var(--cds-color-grey-50))]'
-                    }`}
-                  >
-                    All cohorts
-                  </button>
-                  {JOINED_FEED_COHORT_IDS.map((id) => {
-                    const meta = FEED_COHORT_META[id];
-                    const active = activeCohortId === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => setActiveCohortId(active ? null : id)}
-                        className={`px-3 py-1.5 cds-body-tertiary rounded-[var(--cds-border-radius-400)] transition-colors ${
-                          active
-                            ? 'bg-[var(--cds-color-blue-700)] text-white'
-                            : 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-900)] hover:bg-[var(--cds-color-grey-100,var(--cds-color-grey-50))]'
-                        }`}
-                      >
-                        {meta.pillLabel}
-                      </button>
-                    );
-                  })}
-                </div>
-                {feedSegmentationOn ? (
-                  <div role="tablist" aria-label="Filter videos by source" className="flex flex-wrap items-center gap-2">
-                    <span className="cds-body-tertiary text-[var(--cds-color-grey-600)] mr-1">Source:</span>
-                    {(
-                      [
-                        { id: 'all' as const, label: 'All' },
-                        { id: 'following' as const, label: 'From people you follow' },
-                        { id: 'foryou' as const, label: 'For you' },
-                      ]
-                    ).map((s) => {
-                      const active = segment === s.id;
+                {/* Category — primary filter */}
+                <div>
+                  <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)] mb-2">Category</p>
+                  <div role="tablist" aria-label="Filter videos by category" className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={categorySlug === null}
+                      onClick={() => onCategoryChange(null)}
+                      className={`px-3 py-1.5 cds-body-tertiary rounded-[var(--cds-border-radius-400)] transition-colors ${
+                        categorySlug === null
+                          ? 'bg-[var(--cds-color-blue-700)] text-white'
+                          : 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-900)] hover:bg-[var(--cds-color-grey-100,var(--cds-color-grey-50))]'
+                      }`}
+                    >
+                      All
+                    </button>
+                    {FEED_PAGE_CATEGORY_CHIPS.map(({ slug, label }) => {
+                      const active = categorySlug === slug;
                       return (
                         <button
-                          key={s.id}
+                          key={slug}
                           type="button"
                           role="tab"
                           aria-selected={active}
-                          onClick={() => setSegment(s.id)}
+                          onClick={() => onCategoryChange(active ? null : slug)}
                           className={`px-3 py-1.5 cds-body-tertiary rounded-[var(--cds-border-radius-400)] transition-colors ${
                             active
                               ? 'bg-[var(--cds-color-blue-700)] text-white'
                               : 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-900)] hover:bg-[var(--cds-color-grey-100,var(--cds-color-grey-50))]'
                           }`}
                         >
-                          {s.label}
+                          {label}
                         </button>
                       );
                     })}
                   </div>
-                ) : null}
+                </div>
+
+                {/* Cohort — demoted secondary filter behind a disclosure.
+                    Auto-expands when a cohort filter is already active. */}
+                <div className="pt-2 border-t border-[var(--cds-color-grey-50)]">
+                  <button
+                    type="button"
+                    aria-expanded={cohortsExpanded || activeCohortId !== null}
+                    onClick={() => setCohortsExpanded((o) => !o)}
+                    className="inline-flex items-center gap-1 cds-body-secondary text-[var(--cds-color-grey-700)] hover:text-[var(--cds-color-grey-975)]"
+                  >
+                    <span className="material-symbols-rounded" style={{ fontSize: '16px' }} aria-hidden>
+                      {cohortsExpanded || activeCohortId !== null ? 'expand_less' : 'expand_more'}
+                    </span>
+                    Refine by cohort
+                  </button>
+                  {(cohortsExpanded || activeCohortId !== null) ? (
+                    <div role="tablist" aria-label="Filter videos by cohort" className="flex flex-wrap gap-2 mt-2">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeCohortId === null}
+                        onClick={() => setActiveCohortId(null)}
+                        className={`px-3 py-1.5 cds-body-tertiary rounded-[var(--cds-border-radius-400)] transition-colors ${
+                          activeCohortId === null
+                            ? 'bg-[var(--cds-color-blue-700)] text-white'
+                            : 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-900)] hover:bg-[var(--cds-color-grey-100,var(--cds-color-grey-50))]'
+                        }`}
+                      >
+                        All cohorts
+                      </button>
+                      {JOINED_FEED_COHORT_IDS.map((id) => {
+                        const meta = FEED_COHORT_META[id];
+                        const active = activeCohortId === id;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => setActiveCohortId(active ? null : id)}
+                            className={`px-3 py-1.5 cds-body-tertiary rounded-[var(--cds-border-radius-400)] transition-colors ${
+                              active
+                                ? 'bg-[var(--cds-color-blue-700)] text-white'
+                                : 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-900)] hover:bg-[var(--cds-color-grey-100,var(--cds-color-grey-50))]'
+                            }`}
+                          >
+                            {meta.pillLabel}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </div>
               </div>
             ) : null}
 
