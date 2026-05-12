@@ -68,3 +68,20 @@ intersection, bottom title/creator/Follow overlay, right rail with
 like/save/share. Default Feed mode. Mixed mode (the original FeedTimeline)
 reachable via segment toggle in the Feed header. Both modes share the
 same item-level filtering. Baseline before: 06380f9.
+
+---
+2026-05-08  b009b58  snapshot: Item 6 — feed filter rails consolidation
+Summary: 3 parallel filter rails → 1 rail + 1 disclosure. Source segment
+promoted to a top-level pill row above the panel. Cohort demoted to a
+"Refine by cohort" disclosure inside the panel (auto-expands when active).
+Active filter chips visible outside the panel so users can see + clear
+without re-opening. Baseline before: 86b5d7b.
+
+---
+2026-05-08  a89aef9  snapshot: Item 9 + Fireside trim + dead code sweep
+Summary: Directory cards trimmed (~8 elements → 5-6 per card; tag chips
++ "Recent:" line removed; one badge max). LiveEventBlock from hero-sized
+banner (~200px) to compact single-row card (~88px). ~290 lines of dead
+code removed: Testimonial/buildTestimonials, RecommendedByCreator +
+SHARED_RECOMMENDED_* arrays, HashtagRow, Top*Badge aliases,
+FeedAskQuestion.tsx file. Baseline before: b009b58.
