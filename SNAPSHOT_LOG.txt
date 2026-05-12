@@ -3,6 +3,15 @@
 # Restore: git show <hash> | git checkout <hash> -- <path> | git reset --hard <hash> (destructive)
 
 ---
+2026-05-08  0e84ced  snapshot: stats to top + creator-profile CTA → suggest content modal
+Summary: Re-review iterations on the creator profile. (A) Moved "By the
+numbers" stats strip from bottom of page to immediately after the hero.
+(D) Replaced bottom "Have a question?" CTA with "Want more from {partner}?"
+that opens the canonical AskCourseraModal pre-filled with "More from
+{partner}: " — keeps Item 1's single-Ask-surface invariant. Baseline before
+this iteration: 9dd5177.
+
+---
 2026-05-08  9dd5177  snapshot: Items 2 & 3 — creator profile boilerplate + banner contrast
 Summary: Creator profile redesigned. (#2) Added editorialBio field + wrote 14
 unique one-liner bios; reordered sections so "Created by {partner}" leads;
