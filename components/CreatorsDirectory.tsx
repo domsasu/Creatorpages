@@ -452,7 +452,11 @@ export const CreatorsDirectory: React.FC<CreatorsDirectoryProps> = ({
     toggleFollow(name);
   };
 
-  const topVoices = useMemo(() => DIRECTORY.filter((e) => e.topVoice), []);
+  const editorsPicks = useMemo(() => DIRECTORY.filter((e) => e.topVoice), []);
+  const trending = useMemo(() => DIRECTORY.filter((e) => e.trending), []);
+  /** When the user is searching or has a filter set, hide the curated
+   * carousels — they're full-set views that contradict filtered intent. */
+  const hasActiveFiltersOrSearch = !!search.trim() || filter !== 'all' || !!topic;
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -609,11 +613,89 @@ export const CreatorsDirectory: React.FC<CreatorsDirectoryProps> = ({
           ) : null}
         </section>
 
-        {/* Full-width creators grid */}
+        {/* Curated carousels — only shown when there are no active filters or
+            search query, so the curation doesn't fight the user's intent.
+            Solves the "wall of text" critique on the directory: gives
+            visual hierarchy + clear entry points + a narrative arc. */}
+        {!hasActiveFiltersOrSearch ? (
+          <>
+            {editorsPicks.length > 0 ? (
+              <section className="mb-8">
+                <div className="flex items-end justify-between gap-3 mb-3">
+                  <div>
+                    <h2 className="cds-subtitle-md text-[var(--cds-color-grey-975)]">Editor's picks</h2>
+                    <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">Hand-curated by the Coursera team — start here.</p>
+                  </div>
+                </div>
+                <div className="flex gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {editorsPicks.map((e) => (
+                    <div key={e.name} className="shrink-0 w-[280px]">
+                      {polishedCardsOn ? (
+                        <DirectoryCardPolished
+                          entry={e}
+                          isFollowed={isFollowed(e.name)}
+                          onOpen={() => onOpenCreator(e.name)}
+                          onToggleFollow={() => handleFollowToggle(e.name)}
+                        />
+                      ) : (
+                        <DirectoryCard
+                          entry={e}
+                          isFollowed={isFollowed(e.name)}
+                          onOpen={() => onOpenCreator(e.name)}
+                          onToggleFollow={() => handleFollowToggle(e.name)}
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
+            {trending.length > 0 ? (
+              <section className="mb-8">
+                <div className="flex items-end justify-between gap-3 mb-3">
+                  <div>
+                    <h2 className="cds-subtitle-md text-[var(--cds-color-grey-975)]">Trending this week</h2>
+                    <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">Creators learners are following the most right now.</p>
+                  </div>
+                </div>
+                <div className="flex gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {trending.map((e) => (
+                    <div key={e.name} className="shrink-0 w-[280px]">
+                      {polishedCardsOn ? (
+                        <DirectoryCardPolished
+                          entry={e}
+                          isFollowed={isFollowed(e.name)}
+                          onOpen={() => onOpenCreator(e.name)}
+                          onToggleFollow={() => handleFollowToggle(e.name)}
+                        />
+                      ) : (
+                        <DirectoryCard
+                          entry={e}
+                          isFollowed={isFollowed(e.name)}
+                          onOpen={() => onOpenCreator(e.name)}
+                          onToggleFollow={() => handleFollowToggle(e.name)}
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+          </>
+        ) : null}
+
+        {/* Full-width creators grid — now positioned as the "all creators"
+            fallback after the curated carousels, OR as the primary view when
+            the user is filtering / searching. */}
         <section>
           <div className="flex items-center justify-between mb-3">
             <h2 className="cds-subtitle-md text-[var(--cds-color-grey-975)]">
-              {filter === 'following' ? `Creators you follow (${visible.length})` : `Creators (${visible.length})`}
+              {filter === 'following'
+                ? `Creators you follow (${visible.length})`
+                : hasActiveFiltersOrSearch
+                ? `Results (${visible.length})`
+                : `All creators (${visible.length})`}
             </h2>
           </div>
           {visible.length > 0 ? (

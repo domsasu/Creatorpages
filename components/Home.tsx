@@ -762,72 +762,120 @@ export const Home: React.FC<HomeProps> = ({
             {/* Greeting */}
             <h1 className="cds-title-md text-[var(--cds-color-grey-975)]">Hi Priya!</h1>
 
-            {/* Top hero — V1 (splashyHeroVideo on): cinematic FeedHero
-                video preview (bold / carousel / stories / editor concept
-                track). V2 falls back to the MiniFeed at top.
-                MiniFeed moves down into the white content area below in V1. */}
+            {/* Top hero — V1 (splashyHeroVideo on): FeedHero left + Continue
+                /Goals/Streak stacked to its right. The 3 cards used to sit
+                in a horizontal row below the hero; moving them to the right
+                shrinks the hero's footprint and pulls action items above
+                the fold. V2 falls back to MiniFeed at top, 3 cards below. */}
             {splashyHeroVideoOn ? (
-              <FeedHero onCourseClick={onNavigateToCourseXDP} />
-            ) : (
-              onNavigateToFeed && (
-                <MiniFeed
-                  onOpenFeed={onNavigateToFeed}
-                  onMiniFeedClipPlayingChange={setMiniFeedPreviewVideosActive}
-                  onCreatorClick={onNavigateToCreator}
-                  careerGoalTitle={careerGoalTitle}
-                />
-              )
-            )}
-
-            {/* (Item 1: AskEndOfFeedCard rendered at the very bottom of Home —
-                see end of the white content area below.) */}
-
-            {/* Continue / Goals / Streak */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <button
-                type="button"
-                onClick={onResume}
-                className="bg-[var(--cds-color-white)] rounded-[var(--cds-border-radius-200)] p-4 text-left hover:shadow-[var(--cds-elevation-level2)] transition-shadow flex items-center gap-3"
-              >
-                <div className="shrink-0 flex h-10 w-10 items-center justify-center rounded-[var(--cds-border-radius-100)] bg-[var(--cds-color-blue-25)] text-[var(--cds-color-blue-700)]">
-                  <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>play_circle</span>
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+                <div className="lg:col-span-2">
+                  <FeedHero onCourseClick={onNavigateToCourseXDP} />
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="cds-body-tertiary uppercase tracking-wide text-[var(--cds-color-blue-800)] mb-0.5">Continue your course</p>
-                  <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)] truncate">{courseData.title}</p>
-                  <p className="cds-body-tertiary text-[var(--cds-color-grey-700)]">{displayedPercentage}% complete</p>
-                </div>
-              </button>
-              <div className="bg-[var(--cds-color-white)] rounded-[var(--cds-border-radius-200)] p-4">
-                <h3 className="cds-subtitle-sm text-[var(--cds-color-grey-975)] mb-2">Today&apos;s goals</h3>
-                <div className="flex flex-col">
-                  <div className="flex items-center gap-2 py-1">
-                    <Icons.TodoStarDone className="w-6 h-6 shrink-0" />
-                    <p className="cds-body-secondary text-[var(--cds-color-grey-600)]">Gain 12XP for completing learning items</p>
-                  </div>
-                  <div className="flex items-center gap-2 py-1">
-                    <Icons.TodoStarUndone className="w-6 h-6 shrink-0" />
-                    <p className="cds-body-secondary text-[var(--cds-color-grey-600)]">Unlock daily goal stats on <span className="underline">My Learning</span></p>
-                  </div>
-                </div>
-              </div>
-              <div className="bg-[var(--cds-color-white)] rounded-[var(--cds-border-radius-200)] p-4">
-                <h3 className="cds-subtitle-sm text-[var(--cds-color-grey-975)] mb-2">1 week streak</h3>
-                <div className="flex gap-2 mb-1">
-                  {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((day, i) => {
-                    const status: 'checked' | 'today' | 'future' = i === 4 ? 'today' : i < 4 ? 'checked' : 'future';
-                    return (
-                      <div key={day} className={`w-8 h-8 rounded-[var(--cds-border-radius-100)] flex items-center justify-center border ${status === 'checked' ? 'bg-[var(--cds-color-purple-25)] border-[var(--cds-color-purple-200)]' : 'bg-[var(--cds-color-white)] border-[var(--cds-color-grey-100)]'}`}>
-                        {status === 'checked'
-                          ? <span className="material-symbols-rounded text-[var(--cds-color-purple-700)]" style={{ fontSize: '22px' }}>done</span>
-                          : <span className={`cds-body-secondary ${status === 'today' ? 'text-[var(--cds-color-grey-975)]' : 'text-[var(--cds-color-grey-600)]'}`}>{day}</span>}
+                <div className="flex flex-col gap-3">
+                  <button
+                    type="button"
+                    onClick={onResume}
+                    className="bg-[var(--cds-color-white)] rounded-[var(--cds-border-radius-200)] p-4 text-left hover:shadow-[var(--cds-elevation-level2)] transition-shadow flex items-center gap-3"
+                  >
+                    <div className="shrink-0 flex h-10 w-10 items-center justify-center rounded-[var(--cds-border-radius-100)] bg-[var(--cds-color-blue-25)] text-[var(--cds-color-blue-700)]">
+                      <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>play_circle</span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="cds-body-tertiary uppercase tracking-wide text-[var(--cds-color-blue-800)] mb-0.5">Continue your course</p>
+                      <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)] truncate">{courseData.title}</p>
+                      <p className="cds-body-tertiary text-[var(--cds-color-grey-700)]">{displayedPercentage}% complete</p>
+                    </div>
+                  </button>
+                  <div className="bg-[var(--cds-color-white)] rounded-[var(--cds-border-radius-200)] p-4">
+                    <h3 className="cds-subtitle-sm text-[var(--cds-color-grey-975)] mb-2">Today&apos;s goals</h3>
+                    <div className="flex flex-col">
+                      <div className="flex items-center gap-2 py-1">
+                        <Icons.TodoStarDone className="w-6 h-6 shrink-0" />
+                        <p className="cds-body-secondary text-[var(--cds-color-grey-600)]">Gain 12XP for completing learning items</p>
                       </div>
-                    );
-                  })}
+                      <div className="flex items-center gap-2 py-1">
+                        <Icons.TodoStarUndone className="w-6 h-6 shrink-0" />
+                        <p className="cds-body-secondary text-[var(--cds-color-grey-600)]">Unlock daily goal stats on <span className="underline">My Learning</span></p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="bg-[var(--cds-color-white)] rounded-[var(--cds-border-radius-200)] p-4">
+                    <h3 className="cds-subtitle-sm text-[var(--cds-color-grey-975)] mb-2">1 week streak</h3>
+                    <div className="flex gap-1.5 mb-1">
+                      {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((day, i) => {
+                        const status: 'checked' | 'today' | 'future' = i === 4 ? 'today' : i < 4 ? 'checked' : 'future';
+                        return (
+                          <div key={day} className={`w-7 h-7 rounded-[var(--cds-border-radius-100)] flex items-center justify-center border ${status === 'checked' ? 'bg-[var(--cds-color-purple-25)] border-[var(--cds-color-purple-200)]' : 'bg-[var(--cds-color-white)] border-[var(--cds-color-grey-100)]'}`}>
+                            {status === 'checked'
+                              ? <span className="material-symbols-rounded text-[var(--cds-color-purple-700)]" style={{ fontSize: '18px' }}>done</span>
+                              : <span className={`cds-body-tertiary ${status === 'today' ? 'text-[var(--cds-color-grey-975)]' : 'text-[var(--cds-color-grey-600)]'}`}>{day}</span>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{streakHoursCompletedToday} hr today · 6.5h learned total</p>
+                  </div>
                 </div>
-                <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{streakHoursCompletedToday} hr today · 6.5h learned total</p>
               </div>
-            </div>
+            ) : (
+              <>
+                {onNavigateToFeed && (
+                  <MiniFeed
+                    onOpenFeed={onNavigateToFeed}
+                    onMiniFeedClipPlayingChange={setMiniFeedPreviewVideosActive}
+                    onCreatorClick={onNavigateToCreator}
+                    careerGoalTitle={careerGoalTitle}
+                  />
+                )}
+                {/* V2 original layout — 3-up row below MiniFeed */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <button
+                    type="button"
+                    onClick={onResume}
+                    className="bg-[var(--cds-color-white)] rounded-[var(--cds-border-radius-200)] p-4 text-left hover:shadow-[var(--cds-elevation-level2)] transition-shadow flex items-center gap-3"
+                  >
+                    <div className="shrink-0 flex h-10 w-10 items-center justify-center rounded-[var(--cds-border-radius-100)] bg-[var(--cds-color-blue-25)] text-[var(--cds-color-blue-700)]">
+                      <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>play_circle</span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="cds-body-tertiary uppercase tracking-wide text-[var(--cds-color-blue-800)] mb-0.5">Continue your course</p>
+                      <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)] truncate">{courseData.title}</p>
+                      <p className="cds-body-tertiary text-[var(--cds-color-grey-700)]">{displayedPercentage}% complete</p>
+                    </div>
+                  </button>
+                  <div className="bg-[var(--cds-color-white)] rounded-[var(--cds-border-radius-200)] p-4">
+                    <h3 className="cds-subtitle-sm text-[var(--cds-color-grey-975)] mb-2">Today&apos;s goals</h3>
+                    <div className="flex flex-col">
+                      <div className="flex items-center gap-2 py-1">
+                        <Icons.TodoStarDone className="w-6 h-6 shrink-0" />
+                        <p className="cds-body-secondary text-[var(--cds-color-grey-600)]">Gain 12XP for completing learning items</p>
+                      </div>
+                      <div className="flex items-center gap-2 py-1">
+                        <Icons.TodoStarUndone className="w-6 h-6 shrink-0" />
+                        <p className="cds-body-secondary text-[var(--cds-color-grey-600)]">Unlock daily goal stats on <span className="underline">My Learning</span></p>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="bg-[var(--cds-color-white)] rounded-[var(--cds-border-radius-200)] p-4">
+                    <h3 className="cds-subtitle-sm text-[var(--cds-color-grey-975)] mb-2">1 week streak</h3>
+                    <div className="flex gap-2 mb-1">
+                      {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((day, i) => {
+                        const status: 'checked' | 'today' | 'future' = i === 4 ? 'today' : i < 4 ? 'checked' : 'future';
+                        return (
+                          <div key={day} className={`w-8 h-8 rounded-[var(--cds-border-radius-100)] flex items-center justify-center border ${status === 'checked' ? 'bg-[var(--cds-color-purple-25)] border-[var(--cds-color-purple-200)]' : 'bg-[var(--cds-color-white)] border-[var(--cds-color-grey-100)]'}`}>
+                            {status === 'checked'
+                              ? <span className="material-symbols-rounded text-[var(--cds-color-purple-700)]" style={{ fontSize: '22px' }}>done</span>
+                              : <span className={`cds-body-secondary ${status === 'today' ? 'text-[var(--cds-color-grey-975)]' : 'text-[var(--cds-color-grey-600)]'}`}>{day}</span>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{streakHoursCompletedToday} hr today · 6.5h learned total</p>
+                  </div>
+                </div>
+              </>
+            )}
 
             {/* Fireside / Live event banner */}
             <LiveEventBlock

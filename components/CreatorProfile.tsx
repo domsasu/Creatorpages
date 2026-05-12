@@ -509,6 +509,55 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
           </div>
         </section>
 
+        {/* Live event — promoted near the top so the time-sensitive RSVP/'Save my seat'
+            CTA is one of the first things visible. Renders only when *this* creator
+            is the host. */}
+        {(() => {
+          const hosted = SAMPLE_LIVE_EVENTS.filter((e) => e.host === partnerName);
+          if (hosted.length === 0) return null;
+          return (
+            <section className="mb-10">
+              <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-3">
+                Live with {partnerName}
+              </h2>
+              <div className="space-y-3">
+                {hosted.map((event) => (
+                  <LiveEventBlock key={event.id} event={event} />
+                ))}
+              </div>
+            </section>
+          );
+        })()}
+
+
+        {/* Challenges — promoted near the top (after Live event). Action-oriented with
+            a join CTA; deserves a high slot. */}
+        <section className="mb-10">
+          <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-3">Challenges from {partnerName}</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {[
+              { name: '7-day SQL streak', desc: 'Run one SQL query a day for a week.', joiners: '2,418', kind: 'Hosted' as const },
+              { name: 'Build a portfolio in 14 days', desc: 'Ship a public data project — guided checkpoints daily.', joiners: '1,072', kind: 'Hosted' as const },
+              { name: 'AI for PMs (May cohort)', desc: 'Reading + discussion thread, peer review at week 2.', joiners: '634', kind: 'Member' as const },
+            ].map((c) => (
+              <article key={c.name} className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4 flex flex-col gap-2">
+                <span className={`self-start px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] ${c.kind === 'Hosted' ? 'bg-[var(--cds-color-blue-25)] text-[var(--cds-color-blue-800)]' : 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)]'}`}>
+                  {c.kind === 'Hosted' ? `Hosted by ${partnerName}` : `${partnerName} is participating`}
+                </span>
+                <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{c.name}</p>
+                <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{c.desc}</p>
+                <p className="cds-body-tertiary text-[var(--cds-color-grey-700)] mt-auto">
+                  <span className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{c.joiners}</span> in this challenge
+                </p>
+                <button type="button" onClick={() => requireAuth(`Sign in to join the ${c.name} challenge.`, () => {})} className="cds-action-secondary text-[var(--cds-color-blue-700)] bg-[var(--cds-color-white)] border border-[var(--cds-color-blue-700)] rounded-[var(--cds-border-radius-100)] px-3 py-1.5 self-start hover:bg-[var(--cds-color-blue-25)]">
+                  Join challenge
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
+
+
         {/* Item 2B reorder: "Created by {partner}" leads — the question users land
             with is "who is this and what do they make?" Cohorts/credentials follow
             once content has established context. */}
@@ -574,32 +623,6 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
           </div>
         </section>
 
-        {/* Challenges this creator is in or runs */}
-        <section className="mb-10">
-          <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-3">Challenges from {partnerName}</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {[
-              { name: '7-day SQL streak', desc: 'Run one SQL query a day for a week.', joiners: '2,418', kind: 'Hosted' as const },
-              { name: 'Build a portfolio in 14 days', desc: 'Ship a public data project — guided checkpoints daily.', joiners: '1,072', kind: 'Hosted' as const },
-              { name: 'AI for PMs (May cohort)', desc: 'Reading + discussion thread, peer review at week 2.', joiners: '634', kind: 'Member' as const },
-            ].map((c) => (
-              <article key={c.name} className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4 flex flex-col gap-2">
-                <span className={`self-start px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] ${c.kind === 'Hosted' ? 'bg-[var(--cds-color-blue-25)] text-[var(--cds-color-blue-800)]' : 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)]'}`}>
-                  {c.kind === 'Hosted' ? `Hosted by ${partnerName}` : `${partnerName} is participating`}
-                </span>
-                <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{c.name}</p>
-                <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{c.desc}</p>
-                <p className="cds-body-tertiary text-[var(--cds-color-grey-700)] mt-auto">
-                  <span className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{c.joiners}</span> in this challenge
-                </p>
-                <button type="button" onClick={() => requireAuth(`Sign in to join the ${c.name} challenge.`, () => {})} className="cds-action-secondary text-[var(--cds-color-blue-700)] bg-[var(--cds-color-white)] border border-[var(--cds-color-blue-700)] rounded-[var(--cds-border-radius-100)] px-3 py-1.5 self-start hover:bg-[var(--cds-color-blue-25)]">
-                  Join challenge
-                </button>
-              </article>
-            ))}
-          </div>
-        </section>
-
         {/* Cohorts — demoted from "first thing you see" to after content has
             established context. Item 2B reorder. */}
         <section className="mb-10">
@@ -633,24 +656,6 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
             ))}
           </div>
         </section>
-
-        {/* Live event(s) with this creator — only render when *this* creator is the host. */}
-        {(() => {
-          const hosted = SAMPLE_LIVE_EVENTS.filter((e) => e.host === partnerName);
-          if (hosted.length === 0) return null;
-          return (
-            <section className="mb-10">
-              <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-3">
-                Live with {partnerName}
-              </h2>
-              <div className="space-y-3">
-                {hosted.map((event) => (
-                  <LiveEventBlock key={event.id} event={event} />
-                ))}
-              </div>
-            </section>
-          );
-        })()}
 
         {/* Similar creators — Items 2D + 2E consolidated.
             Replaces the previous "Recommended creators" (always-same-3) and
