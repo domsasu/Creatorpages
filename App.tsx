@@ -96,6 +96,9 @@ const AppContent: React.FC = () => {
 
   // V3: Ask Coursera modal state — opens from any "Ask" ingress; replaces the standalone Q&A board surface.
   const [askModalOpen, setAskModalOpen] = useState(false);
+  /** Pre-fills the AskCourseraModal textarea — used by creator-profile
+   * "Suggest more content from {partner}" CTA so requests land with context. */
+  const [askModalDraft, setAskModalDraft] = useState('');
   
   // Assessment results - tracks sub-skill scores from the assessment
   // These values match what's shown in AssessmentResult: 10/10 correct for first skill, 
@@ -1009,7 +1012,14 @@ const AppContent: React.FC = () => {
             onBack={navigateBackFromLinkout}
             onCourseClick={(title) => navigateToCourseXDP(title, activeCreatorName)}
             onNavigateToCreator={navigateToCreatorProfile}
-            onNavigateToQABoard={navigateToQABoard}
+            onSuggestContentFor={
+              communityHubOn
+                ? (name) => {
+                    setAskModalDraft(`More from ${name}: `);
+                    setAskModalOpen(true);
+                  }
+                : undefined
+            }
             onRequireSignIn={
               loggedOutFlowOn && !isLoggedIn
                 ? (prompt) => requestSignIn({ prompt, postLoginView: 'creator-profile' })
@@ -1245,12 +1255,17 @@ const AppContent: React.FC = () => {
         {communityHubOn ? (
           <AskCourseraModal
             open={askModalOpen}
-            onClose={() => setAskModalOpen(false)}
+            onClose={() => {
+              setAskModalOpen(false);
+              setAskModalDraft('');
+            }}
             isLoggedIn={isLoggedIn}
+            initialDraft={askModalDraft}
             onRequireSignIn={
               loggedOutFlowOn && !isLoggedIn
                 ? (prompt) => {
                     setAskModalOpen(false);
+                    setAskModalDraft('');
                     requestSignIn({ prompt, postLoginView: currentView });
                   }
                 : undefined

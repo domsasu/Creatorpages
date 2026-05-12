@@ -8,6 +8,9 @@ export interface AskCourseraModalProps {
   onRequireSignIn?: (prompt: string) => void;
   /** Whether the user is currently logged in (otherwise submit routes to sign-in). */
   isLoggedIn?: boolean;
+  /** Pre-fills the textarea when the modal opens. Used by creator-profile
+   * "Suggest more content from {partner}" CTA so requests land with context. */
+  initialDraft?: string;
 }
 
 /** Modal-form Ask Coursera composer. Replaces the old Q&A "submit" sub-tab — the Ask ingress on
@@ -18,21 +21,25 @@ export const AskCourseraModal: React.FC<AskCourseraModalProps> = ({
   onClose,
   onRequireSignIn,
   isLoggedIn = true,
+  initialDraft = '',
 }) => {
   const { ask } = useUserAskedQuestions();
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(initialDraft);
   const [subscribe, setSubscribe] = useState(true);
   const [confirmed, setConfirmed] = useState<{ text: string; subscribed: boolean } | null>(null);
 
   // Reset on close so reopening starts fresh.
   useEffect(() => {
     if (!open) return;
+    // When opening, seed the draft with any provided initialDraft (e.g.
+    // "More from Andrew Ng: " from the creator-profile CTA).
+    setDraft(initialDraft);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, onClose, initialDraft]);
 
   useEffect(() => {
     if (open) return;

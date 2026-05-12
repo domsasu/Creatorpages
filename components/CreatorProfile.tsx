@@ -104,8 +104,11 @@ export interface CreatorProfileProps {
   onRequireSignIn?: (prompt: string) => void;
   /** When set, "Recommended creators" entries route to that creator's profile. */
   onNavigateToCreator?: (name: string) => void;
-  /** When set, renders a "Submit a question" CTA at the bottom of the profile. */
-  onNavigateToQABoard?: () => void;
+  /** When set, renders a "Suggest more content from {partner}" CTA that opens
+   * the global AskCourseraModal pre-filled with the partner as context.
+   * Replaced the previous onNavigateToQABoard prop after Item 1's Ask
+   * consolidation (creator profile no longer routes to a separate Q&A page). */
+  onSuggestContentFor?: (partnerName: string) => void;
 }
 
 /** Fixed brand palette so each partner has a recognizable color treatment. */
@@ -592,7 +595,7 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
   onCourseClick,
   onRequireSignIn,
   onNavigateToCreator,
-  onNavigateToQABoard,
+  onSuggestContentFor,
 }) => {
   const theme = PARTNER_THEMES[partnerName] ?? { bg: 'bg-[var(--cds-color-blue-700)]', accent: 'text-[var(--cds-color-blue-700)]' };
   const { isLoggedIn } = useAuth();
@@ -739,14 +742,32 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
               </div>
             </div>
           </div>
-          {/* Follower count — single subtle line instead of stat tiles */}
-          <p className="cds-body-secondary text-[var(--cds-color-grey-600)] mt-3">
-            {followerCountLabel} followers
-          </p>
+          {/* Follower line removed — stats strip below now shows followers
+              alongside rating / programs / recommend %. */}
         </div>
       </section>
 
       <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-10">
+        {/* By the numbers — decision-shaping stats land immediately after the
+            hero so learners can size up the creator before scrolling. Item 2C
+            originally placed this near the bottom; moved up for triage value. */}
+        <section className="mb-10">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {buildProfileStats(partnerName).map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4"
+              >
+                <p className="cds-title-xs text-[var(--cds-color-grey-975)] mb-1">{stat.value}</p>
+                <p className="cds-body-tertiary text-[var(--cds-color-grey-700)]">{stat.label}</p>
+                {stat.sub ? (
+                  <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{stat.sub}</p>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* Item 2B reorder: "Created by {partner}" leads — the question users land
             with is "who is this and what do they make?" Cohorts/credentials follow
             once content has established context. */}
@@ -933,43 +954,30 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
           </section>
         )}
 
-        {/* By the numbers — Item 2C: replaced the 4 templated testimonials
-            (where Andrew Ng would quote himself) with an honest stats strip
-            derived from the partner's directory entry + stable mocked stats. */}
-        <section className="mb-10">
-          <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-4">By the numbers</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {buildProfileStats(partnerName).map((stat) => (
-              <div
-                key={stat.label}
-                className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4"
-              >
-                <p className="cds-title-xs text-[var(--cds-color-grey-975)] mb-1">{stat.value}</p>
-                <p className="cds-body-tertiary text-[var(--cds-color-grey-700)]">{stat.label}</p>
-                {stat.sub ? (
-                  <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{stat.sub}</p>
-                ) : null}
-              </div>
-            ))}
-          </div>
-        </section>
-        {/* Submit a question CTA */}
-        {onNavigateToQABoard && (
+        {/* (Stats strip moved to the top of the content area — see "By the
+            numbers" section just below the hero.) */}
+        {/* Suggest more content CTA — opens AskCourseraModal pre-filled with
+            "More from {partner}: " so the request lands with creator context.
+            Item 1 follow-up: previous "Have a question for {partner}?" CTA
+            routed to the public Q&A board, which contradicted the consolidated
+            private-suggest-to-team model. Now routes to the single canonical
+            Ask surface with the creator pre-tagged. */}
+        {onSuggestContentFor && (
           <section className="mb-6">
             <div className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-blue-100,var(--cds-color-grey-100))] bg-[var(--cds-color-blue-25)] p-5 flex items-center gap-4">
               <span className="shrink-0 flex h-12 w-12 items-center justify-center rounded-[var(--cds-border-radius-200)] bg-[var(--cds-color-blue-100,var(--cds-color-blue-25))] text-[var(--cds-color-blue-700)] border border-[var(--cds-color-blue-200,var(--cds-color-grey-200))]">
-                <span className="material-symbols-rounded" style={{ fontSize: '24px' }}>forum</span>
+                <span className="material-symbols-rounded" style={{ fontSize: '24px' }}>auto_awesome</span>
               </span>
               <div className="flex-1 min-w-0">
-                <p className="cds-subtitle-md text-[var(--cds-color-grey-975)]">Have a question for {partnerName}?</p>
-                <p className="cds-body-secondary text-[var(--cds-color-grey-600)]">Submit it to the Q&amp;A board — the community and instructors can weigh in.</p>
+                <p className="cds-subtitle-md text-[var(--cds-color-grey-975)]">Want more from {partnerName}?</p>
+                <p className="cds-body-secondary text-[var(--cds-color-grey-600)]">Suggest a topic, a question, or content you'd like to see — your request goes to the team.</p>
               </div>
               <button
                 type="button"
-                onClick={onNavigateToQABoard}
+                onClick={() => onSuggestContentFor(partnerName)}
                 className="shrink-0 cds-action-secondary bg-[var(--cds-color-blue-700)] text-white px-4 py-2 rounded-[var(--cds-border-radius-100)] hover:bg-[var(--cds-color-blue-800)] transition-colors"
               >
-                Submit a question
+                Suggest content
               </button>
             </div>
           </section>
