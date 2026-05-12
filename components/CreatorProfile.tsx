@@ -11,6 +11,7 @@ import {
 } from '../constants/feedCohorts';
 import { LiveEventBlock, SAMPLE_LIVE_EVENTS } from './feed/LiveEventBlock';
 import { DIRECTORY, type DirectoryEntry } from './CreatorsDirectory';
+import { FollowButton } from './FollowButton';
 
 /**
  * Look up the directory entry for this partner. Returns undefined for
@@ -700,8 +701,8 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
               </p>
               {/* Quick action row: Follow + social icon links */}
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
+                <FollowButton
+                  isFollowed={isFollowing}
                   onClick={() => requireAuth(`Sign in to follow ${partnerName}.`, () => {
                     if (!isFollowing) {
                       toggleFollow(partnerName);
@@ -710,15 +711,9 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
                       toggleFollow(partnerName);
                     }
                   })}
-                  aria-pressed={isFollowing}
-                  className={`cds-action-secondary rounded-[var(--cds-border-radius-100)] px-4 py-2 transition-colors ${
-                    isFollowing
-                      ? 'text-[var(--cds-color-grey-700)] bg-[var(--cds-color-grey-50)] hover:bg-[var(--cds-color-grey-100)] border border-[var(--cds-color-grey-100)]'
-                      : 'text-white bg-[var(--cds-color-blue-700)] hover:bg-[var(--cds-color-blue-800)]'
-                  }`}
-                >
-                  {isFollowing ? 'Following ✓' : 'Follow'}
-                </button>
+                  size="lg"
+                  ariaLabel={`${isFollowing ? 'Unfollow' : 'Follow'} ${partnerName}`}
+                />
                 <span className="h-6 w-px bg-[var(--cds-color-grey-100)] mx-1" aria-hidden />
                 {/* Social icon links — symbols only, no text */}
                 <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" aria-label="TikTok" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-100)] hover:bg-[var(--cds-color-grey-100)] hover:text-[var(--cds-color-grey-975)] transition-colors">
@@ -939,14 +934,13 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
                         <p className="cds-body-tertiary text-[var(--cds-color-grey-600)] line-clamp-1">{e.blurb}</p>
                       </div>
                     </button>
-                    <button
-                      type="button"
+                    <FollowButton
+                      isFollowed={sim}
                       onClick={() => requireAuth(`Sign in to follow ${e.name}.`, () => toggleFollow(e.name))}
-                      aria-pressed={sim}
-                      className={`shrink-0 px-3 py-1.5 cds-action-secondary rounded-[var(--cds-border-radius-100)] transition-colors ${sim ? 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-100)]' : 'border border-[var(--cds-color-blue-700)] text-[var(--cds-color-blue-700)] hover:bg-[var(--cds-color-blue-25)]'}`}
-                    >
-                      {sim ? 'Following ✓' : '+ Follow'}
-                    </button>
+                      size="sm"
+                      className="shrink-0"
+                      ariaLabel={`${sim ? 'Unfollow' : 'Follow'} ${e.name}`}
+                    />
                   </div>
                 );
               })}

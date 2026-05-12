@@ -5,6 +5,7 @@ import {
 } from '../../constants/feedPreviewVideos';
 import type { FeedCohortId, FeedPlaceholderItem } from '../../constants/feedCohorts';
 import { FeedMediaCard } from './FeedMediaCard';
+import { FollowButton } from '../FollowButton';
 
 /** Minimal creator info passed as inline discovery slots between feed items */
 export interface FeedCreatorSlot {
@@ -18,24 +19,32 @@ export interface FeedCreatorSlot {
   onOpen: () => void;
 }
 
-/** Compact creator-discovery card injected between feed items */
+/** Compact creator-discovery card injected between feed items.
+ * Item 8 of design critique: prior treatment was a white card with border +
+ * filled blue Follow button, which read as a promoted/ad slot. Now:
+ *   - tinted grey-25 bg, no border (reads as an interlude, not a unit)
+ *   - smaller avatar (h-8) and tighter padding
+ *   - hashtag chips dropped (visual noise)
+ *   - small editorial eyebrow "Suggested creator" instead of looking like
+ *     ambient content
+ *   - canonical FollowButton at size="sm"
+ */
 const FeedInlineCreatorCard: React.FC<{ slot: FeedCreatorSlot }> = ({ slot }) => {
   const initials = slot.name.slice(0, 2).toUpperCase();
   return (
-    <div className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] px-4 py-3 flex items-center gap-4">
-      {/* Avatar */}
+    <div className="rounded-[var(--cds-border-radius-100)] bg-[var(--cds-color-grey-25)] px-4 py-3 flex items-center gap-3">
       <button
         type="button"
         onClick={slot.onOpen}
-        className="shrink-0 h-10 w-10 rounded-full flex items-center justify-center text-white cds-body-secondary font-semibold"
+        className="shrink-0 h-8 w-8 rounded-full flex items-center justify-center text-white cds-body-tertiary font-semibold"
         style={{ backgroundColor: slot.brand }}
         aria-label={`Open ${slot.name}`}
       >
         {initials}
       </button>
 
-      {/* Info */}
       <div className="flex-1 min-w-0">
+        <p className="cds-body-tertiary text-[var(--cds-color-grey-600)] mb-0.5">Suggested creator</p>
         <button
           type="button"
           onClick={slot.onOpen}
@@ -44,33 +53,15 @@ const FeedInlineCreatorCard: React.FC<{ slot: FeedCreatorSlot }> = ({ slot }) =>
           {slot.name}
         </button>
         <p className="cds-body-tertiary text-[var(--cds-color-grey-600)] truncate">{slot.blurb}</p>
-        {slot.tags.length > 0 && (
-          <div className="flex gap-1 mt-1 flex-wrap">
-            {slot.tags.slice(0, 3).map((t) => (
-              <span key={t} className="px-1.5 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-400)] bg-[var(--cds-color-purple-25,var(--cds-color-grey-50))] text-[var(--cds-color-purple-700,var(--cds-color-grey-700))]">
-                #{t}
-              </span>
-            ))}
-          </div>
-        )}
       </div>
 
-      {/* Meta + follow */}
-      <div className="shrink-0 flex flex-col items-end gap-2">
-        <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{slot.followers} followers</p>
-        <button
-          type="button"
-          aria-pressed={slot.isFollowed}
-          onClick={slot.onToggle}
-          className={`px-3 py-1.5 cds-action-secondary rounded-[var(--cds-border-radius-100)] transition-colors text-sm ${
-            slot.isFollowed
-              ? 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-100)]'
-              : 'bg-[var(--cds-color-blue-700)] text-white hover:bg-[var(--cds-color-blue-800)]'
-          }`}
-        >
-          {slot.isFollowed ? 'Following ✓' : '+ Follow'}
-        </button>
-      </div>
+      <FollowButton
+        isFollowed={slot.isFollowed}
+        onClick={slot.onToggle}
+        size="sm"
+        className="shrink-0"
+        ariaLabel={`${slot.isFollowed ? 'Unfollow' : 'Follow'} ${slot.name}`}
+      />
     </div>
   );
 };

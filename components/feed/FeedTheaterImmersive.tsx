@@ -4,6 +4,7 @@ import type { FeedPlaceholderItem } from '../../constants/feedCohorts';
 import { getFeedVideoClipReelModel } from './feedVideoClipReelModel';
 import type { ImmersiveClip } from './feedImmersiveShared';
 import { Icons } from '../Icons';
+import { FollowButton } from '../FollowButton';
 
 const SKIP_SEC = 10;
 
@@ -63,19 +64,14 @@ function FeedTheaterDetailPanel({ item, onCreatorClick, onCourseClick, followCon
             </div>
           )}
           {followControl ? (
-            <button
-              type="button"
-              aria-pressed={followControl.isFollowed}
-              aria-label={followControl.isFollowed ? `Unfollow ${creatorName}` : `Follow ${creatorName}`}
+            <FollowButton
+              isFollowed={followControl.isFollowed}
               onClick={followControl.onToggle}
-              className={`ml-auto shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
-                followControl.isFollowed
-                  ? 'border-white/30 bg-white/10 text-white/70 hover:bg-white/20'
-                  : 'border-white/60 bg-transparent text-white hover:bg-white/10'
-              }`}
-            >
-              {followControl.isFollowed ? '✓ Following' : '+ Follow'}
-            </button>
+              size="sm"
+              tone="onDark"
+              className="ml-auto shrink-0"
+              ariaLabel={`${followControl.isFollowed ? 'Unfollow' : 'Follow'} ${creatorName}`}
+            />
           ) : null}
         </div>
       ) : (

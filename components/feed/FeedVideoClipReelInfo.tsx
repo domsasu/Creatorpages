@@ -3,6 +3,7 @@ import { getCourseraCreatorDisciplineSearchUrl } from '../../constants/courseraF
 import { courseraDisciplineLabelForSlug } from '../../constants/feedCohorts';
 import type { FeedPlaceholderItem } from '../../constants/feedCohorts';
 import { getFeedVideoClipReelModel } from './feedVideoClipReelModel';
+import { FollowButton } from '../FollowButton';
 
 const DESCRIPTOR_PX = 12; // px — single-line descriptor
 /** Show “more” for longer copy (approx. one Reels line); truncate still from CSS. */
@@ -104,22 +105,14 @@ export const FeedVideoClipReelInfo: React.FC<FeedVideoClipReelInfoProps> = ({
             </p>
           </button>
           {onToggleFollow ? (
-            <button
-              type="button"
-              aria-pressed={isFollowed}
-              aria-label={isFollowed ? `Unfollow ${m.entityName}` : `Follow ${m.entityName}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleFollow();
-              }}
-              className={`shrink-0 rounded-[var(--cds-border-radius-400)] border px-2 py-0.5 text-[10px] font-medium leading-snug transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-white/80 ${
-                isFollowed
-                  ? 'border-white/40 bg-white/15 text-white/80 hover:bg-white/25'
-                  : 'border-white/60 bg-white/10 text-white hover:bg-white/25'
-              }`}
-            >
-              {isFollowed ? '✓ Following' : '+ Follow'}
-            </button>
+            <FollowButton
+              isFollowed={isFollowed}
+              onClick={() => onToggleFollow()}
+              size="sm"
+              tone="onDark"
+              className="shrink-0"
+              ariaLabel={`${isFollowed ? 'Unfollow' : 'Follow'} ${m.entityName}`}
+            />
           ) : null}
         </div>
       ) : headerSearchHref ? (

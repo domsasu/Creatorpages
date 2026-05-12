@@ -14,6 +14,7 @@ import { useVersion, useFeature } from '../VersionContext';
 import { FeedHero } from './feed/FeedHero';
 import { MiniFeed } from './MiniFeed';
 import { AskEndOfFeedCard } from './feed/AskEndOfFeedCard';
+import { FollowButton } from './FollowButton';
 import { LiveEventBlock, SAMPLE_LIVE_EVENTS } from './feed/LiveEventBlock';
 import { DIRECTORY, type DirectoryEntry } from './CreatorsDirectory';
 import { useFollowedCreators } from './feed/followedCreators';
@@ -410,18 +411,13 @@ const CreatorDiscoveryCard: React.FC<{
           ))}
         </div>
 
-        <button
-          type="button"
-          aria-pressed={isFollowed}
+        <FollowButton
+          isFollowed={isFollowed}
           onClick={onToggleFollow}
-          className={`w-full px-3 py-1.5 cds-action-secondary rounded-[var(--cds-border-radius-100)] transition-colors text-sm ${
-            isFollowed
-              ? 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-100)]'
-              : 'bg-[var(--cds-color-blue-700)] text-white hover:bg-[var(--cds-color-blue-800)]'
-          }`}
-        >
-          {isFollowed ? 'Following ✓' : '+ Follow'}
-        </button>
+          size="md"
+          fullWidth
+          ariaLabel={`${isFollowed ? 'Unfollow' : 'Follow'} ${entry.name}`}
+        />
       </div>
     </article>
   );

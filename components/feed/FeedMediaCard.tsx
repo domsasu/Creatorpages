@@ -3,6 +3,7 @@ import { RotateCcw, RotateCw } from 'lucide-react';
 import { Icons } from '../Icons';
 import type { FeedPlaceholderItem, FeedPlaceholderMediaType } from '../../constants/feedCohorts';
 import { FeedAutoplayPreviewVideo } from './FeedAutoplayPreviewVideo';
+import { FollowButton } from '../FollowButton';
 
 const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5] as const;
 
@@ -699,19 +700,13 @@ export const FeedMediaCard: React.FC<FeedMediaCardProps> = ({
             )}
           </p>
           {onCreatorClick && onToggleFollow ? (
-            <button
-              type="button"
-              aria-pressed={isCreatorFollowed}
-              aria-label={isCreatorFollowed ? `Unfollow ${item.clipCreatorName}` : `Follow ${item.clipCreatorName}`}
+            <FollowButton
+              isFollowed={isCreatorFollowed ?? false}
               onClick={() => item.clipCreatorName && onToggleFollow(item.clipCreatorName)}
-              className={`inline-flex shrink-0 items-center rounded-[var(--cds-border-radius-400)] border px-2 py-0.5 cds-body-tertiary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cds-color-blue-700)] focus-visible:ring-offset-1 ${
-                isCreatorFollowed
-                  ? 'border-[var(--cds-color-grey-300)] bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] hover:bg-[var(--cds-color-grey-100)]'
-                  : 'border-[var(--cds-color-blue-700)] text-[var(--cds-color-blue-700)] hover:bg-[var(--cds-color-blue-25)]'
-              }`}
-            >
-              {isCreatorFollowed ? '✓ Following' : '+ Follow'}
-            </button>
+              size="sm"
+              className="shrink-0"
+              ariaLabel={`${isCreatorFollowed ? 'Unfollow' : 'Follow'} ${item.clipCreatorName}`}
+            />
           ) : null}
         </div>
       ) : null}

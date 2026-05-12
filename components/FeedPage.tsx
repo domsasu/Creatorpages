@@ -21,7 +21,12 @@ import { Icons } from './Icons';
 // at the top of this page. It has been consolidated into the single end-of-feed
 // AskEndOfFeedCard on Home. Component file kept on disk but no longer imported.
 
-const FEED_PAGE_SIZE = 5;
+// Item 7 of design critique: 5 items per page made the feed feel like it
+// "ran out" after one scroll height. Modern feed mental model is
+// infinite-or-large; bumping to 20 closes the engagement cliff without a
+// real intersection-observer rewrite (deferred — pairs with Item 6 filter
+// rail work).
+const FEED_PAGE_SIZE = 20;
 
 type FeedSegment = 'all' | 'following' | 'foryou';
 
@@ -369,7 +374,7 @@ export const FeedPage: React.FC<FeedPageProps> = ({
                       [
                         { id: 'all' as const, label: 'All' },
                         { id: 'following' as const, label: 'From people you follow' },
-                        { id: 'foryou' as const, label: 'Recommended for you' },
+                        { id: 'foryou' as const, label: 'For you' },
                       ]
                     ).map((s) => {
                       const active = segment === s.id;
@@ -402,7 +407,7 @@ export const FeedPage: React.FC<FeedPageProps> = ({
                   {searchQuery.trim()
                     ? 'Try a different search term or clear the search.'
                     : feedSegmentationOn && segment === 'following'
-                    ? 'No videos from creators you follow yet — switch the filter to Recommended for you.'
+                    ? 'No videos from creators you follow yet — switch the filter to For you.'
                     : 'Try a different cohort or clear the filters.'}
                 </p>
               </div>

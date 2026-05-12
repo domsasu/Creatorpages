@@ -3,6 +3,7 @@ import { Icons } from './Icons';
 import { useAuth } from '../AuthContext';
 import { useFeature } from '../VersionContext';
 import { useFollowedCreators } from './feed/followedCreators';
+import { FollowButton } from './FollowButton';
 
 export interface CreatorsDirectoryProps {
   onBack?: () => void;
@@ -262,6 +263,24 @@ const LogoMark: React.FC<{ entry: DirectoryEntry; size?: 'lg' | 'md' | 'sm' }> =
   );
 };
 
+/**
+ * Item 4 + 10 of design critique consolidated the badge taxonomy.
+ *
+ * Before: 4 overlapping badges (Trending / Top Voice / Top Pick / Recommended),
+ *         plus "Recommended for you" reused as a Feed source-segment label.
+ *
+ * After:  2 semantic axes —
+ *           • Editor's pick  (Quality   — earned, scarce, opinionated)
+ *           • Trending       (Momentum  — temporal, derived from data)
+ *         The "Recommended" badge is gone (vague — recommended by whom?), and
+ *         the Feed segment was renamed "For you" so the word isn't doing two
+ *         different jobs.
+ *
+ *         TopVoiceBadge / TopPickBadge / RecommendedBadge are kept as
+ *         deprecated thin wrappers around EditorsPickBadge to avoid an
+ *         accidental UI change anywhere they might still be referenced;
+ *         they should be removed in a follow-up sweep.
+ */
 const TrendingBadge: React.FC = () => (
   <span className="inline-flex items-center gap-1 px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] bg-[var(--cds-color-yellow-50)] text-[var(--cds-color-yellow-700)]">
     <span aria-hidden>↑</span>
@@ -269,24 +288,16 @@ const TrendingBadge: React.FC = () => (
   </span>
 );
 
-const TopVoiceBadge: React.FC = () => (
-  <span className="inline-flex items-center gap-1 px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] bg-[var(--cds-color-grey-975)] text-white">
-    <span aria-hidden>★</span>
-    Top Voice
-  </span>
-);
-
-const RecommendedBadge: React.FC = () => (
-  <span className="inline-flex items-center gap-1 px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] bg-[var(--cds-color-blue-25)] text-[var(--cds-color-blue-700)]">
-    Recommended
-  </span>
-);
-
-const TopPickBadge: React.FC = () => (
+const EditorsPickBadge: React.FC = () => (
   <span className="inline-flex items-center gap-1 px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] bg-[var(--cds-color-purple-25,var(--cds-color-grey-50))] text-[var(--cds-color-purple-700,var(--cds-color-grey-700))]">
-    ✦ Top Pick
+    <span aria-hidden>✦</span>
+    Editor's pick
   </span>
 );
+
+// Deprecated aliases. Kept so any straggler references don't break.
+const TopVoiceBadge = EditorsPickBadge;
+const TopPickBadge = EditorsPickBadge;
 
 const HashtagRow: React.FC<{ entry: DirectoryEntry }> = ({ entry }) => {
   const tags: string[] = [];
@@ -369,10 +380,10 @@ const DirectoryCardPolished: React.FC<{
           </div>
         </button>
 
-        {/* Badges */}
+        {/* Badges — Item 4 + 10: only Editor's pick (quality) + Trending
+            (momentum). "Recommended" badge dropped (was vague). */}
         <div className="flex flex-wrap gap-1.5 mb-2">
-          {entry.topVoice ? <TopPickBadge /> : null}
-          {entry.recommended && !entry.topVoice ? <RecommendedBadge /> : null}
+          {entry.topVoice ? <EditorsPickBadge /> : null}
           {entry.trending ? <TrendingBadge /> : null}
         </div>
 
@@ -395,32 +406,14 @@ const DirectoryCardPolished: React.FC<{
           </p>
         ) : null}
 
-        <button
-          type="button"
-          aria-pressed={isFollowed}
+        <FollowButton
+          isFollowed={isFollowed}
           onClick={onToggleFollow}
-          className={`mt-3 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 cds-action-secondary rounded-[var(--cds-border-radius-100)] transition-colors ${
-            isFollowed
-              ? 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-100)] hover:bg-[var(--cds-color-grey-100)]'
-              : 'bg-[var(--cds-color-blue-700)] text-white hover:bg-[var(--cds-color-blue-800)]'
-          }`}
-        >
-          {isFollowed ? (
-            <>
-              <span className="material-symbols-rounded" style={{ fontSize: '16px' }} aria-hidden>
-                check
-              </span>
-              Following
-            </>
-          ) : (
-            <>
-              <span className="material-symbols-rounded" style={{ fontSize: '16px' }} aria-hidden>
-                add
-              </span>
-              Follow
-            </>
-          )}
-        </button>
+          size="md"
+          fullWidth
+          className="mt-3"
+          ariaLabel={`${isFollowed ? 'Unfollow' : 'Follow'} ${entry.name}`}
+        />
       </div>
     </article>
   );
@@ -447,8 +440,7 @@ const DirectoryCard: React.FC<{
     </button>
     {/* Badge + tag row */}
     <div className="flex flex-wrap gap-1.5">
-      {entry.topVoice ? <TopVoiceBadge /> : null}
-      {entry.recommended && !entry.topVoice ? <RecommendedBadge /> : null}
+      {entry.topVoice ? <EditorsPickBadge /> : null}
       {entry.trending ? <TrendingBadge /> : null}
       {entry.tags.slice(0, 2).map((t) => (
         <span key={t} className="px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-400)] bg-[var(--cds-color-purple-25,var(--cds-color-grey-50))] text-[var(--cds-color-purple-700,var(--cds-color-grey-700))]">
@@ -461,18 +453,13 @@ const DirectoryCard: React.FC<{
         Recent: {entry.recentItem}
       </p>
     ) : null}
-    <button
-      type="button"
-      aria-pressed={isFollowed}
+    <FollowButton
+      isFollowed={isFollowed}
       onClick={onToggleFollow}
-      className={`w-full px-3 py-1.5 cds-action-secondary rounded-[var(--cds-border-radius-100)] transition-colors ${
-        isFollowed
-          ? 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-100)]'
-          : 'bg-[var(--cds-color-blue-700)] text-white hover:bg-[var(--cds-color-blue-800)]'
-      }`}
-    >
-      {isFollowed ? 'Following ✓' : '+ Follow'}
-    </button>
+      size="md"
+      fullWidth
+      ariaLabel={`${isFollowed ? 'Unfollow' : 'Follow'} ${entry.name}`}
+    />
   </article>
 );
 
@@ -495,18 +482,13 @@ const TopVoiceRow: React.FC<{
         </p>
       </div>
     </button>
-    <button
-      type="button"
-      aria-pressed={isFollowed}
+    <FollowButton
+      isFollowed={isFollowed}
       onClick={onToggleFollow}
-      className={`shrink-0 px-3 py-1 cds-body-tertiary rounded-[var(--cds-border-radius-100)] transition-colors ${
-        isFollowed
-          ? 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-100)]'
-          : 'border border-[var(--cds-color-grey-300,var(--cds-color-grey-200))] text-[var(--cds-color-grey-900)] hover:bg-[var(--cds-color-grey-50)]'
-      }`}
-    >
-      {isFollowed ? 'Following ✓' : 'Follow'}
-    </button>
+      size="sm"
+      className="shrink-0"
+      ariaLabel={`${isFollowed ? 'Unfollow' : 'Follow'} ${entry.name}`}
+    />
   </li>
 );
 
