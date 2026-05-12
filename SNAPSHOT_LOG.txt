@@ -3,6 +3,17 @@
 # Restore: git show <hash> | git checkout <hash> -- <path> | git reset --hard <hash> (destructive)
 
 ---
+2026-05-08  69d30d0  snapshot: Items 5 / 4+10 / 8 / 7 — creator card + feed polish
+Summary: (#5) New canonical FollowButton replaces 8 ad-hoc Follow variants
+across Directory / Home / CreatorProfile / Feed surfaces. Adds tone='onDark'
+for immersive video overlays. (#4+10) Dropped vague "Recommended" badge,
+consolidated Top Voice + Top Pick → single "Editor's pick"; renamed Feed
+segment "Recommended for you" → "For you" so the word stops doing two jobs.
+(#8) Quieted the inline feed creator card — tinted bg, no border, dropped
+hashtag chips, added "Suggested creator" eyebrow, smaller Follow toggle.
+(#7) FEED_PAGE_SIZE 5 → 20. Baseline before this work: d183e84.
+
+---
 2026-05-08  0e84ced  snapshot: stats to top + creator-profile CTA → suggest content modal
 Summary: Re-review iterations on the creator profile. (A) Moved "By the
 numbers" stats strip from bottom of page to immediately after the hero.
