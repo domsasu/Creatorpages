@@ -559,6 +559,10 @@ export const Home: React.FC<HomeProps> = ({
 }) => {
   const { version } = useVersion();
   const homeHeroExtraClass = (useFeature('homeHeroExtraClass') as string | undefined) ?? '';
+  // Splashy hero video preview at top of Home (V1 only). When on, FeedHero
+  // takes the top slot and MiniFeed moves down into the white content area
+  // above "Creators to follow". V2 keeps MiniFeed at top.
+  const splashyHeroVideoOn = useFeature('splashyHeroVideo') === true;
   const streakHoursCompletedToday = 0;
 
   const [selectedChip, setSelectedChip] = useState('chip1');
@@ -758,14 +762,21 @@ export const Home: React.FC<HomeProps> = ({
             {/* Greeting */}
             <h1 className="cds-title-md text-[var(--cds-color-grey-975)]">Hi Priya!</h1>
 
-            {/* Feed — no heading, first card double-width */}
-            {onNavigateToFeed && (
-              <MiniFeed
-                onOpenFeed={onNavigateToFeed}
-                onMiniFeedClipPlayingChange={setMiniFeedPreviewVideosActive}
-                onCreatorClick={onNavigateToCreator}
-                careerGoalTitle={careerGoalTitle}
-              />
+            {/* Top hero — V1 (splashyHeroVideo on): cinematic FeedHero
+                video preview (bold / carousel / stories / editor concept
+                track). V2 falls back to the MiniFeed at top.
+                MiniFeed moves down into the white content area below in V1. */}
+            {splashyHeroVideoOn ? (
+              <FeedHero onCourseClick={onNavigateToCourseXDP} />
+            ) : (
+              onNavigateToFeed && (
+                <MiniFeed
+                  onOpenFeed={onNavigateToFeed}
+                  onMiniFeedClipPlayingChange={setMiniFeedPreviewVideosActive}
+                  onCreatorClick={onNavigateToCreator}
+                  careerGoalTitle={careerGoalTitle}
+                />
+              )
             )}
 
             {/* (Item 1: AskEndOfFeedCard rendered at the very bottom of Home —
@@ -831,6 +842,20 @@ export const Home: React.FC<HomeProps> = ({
 
       {/* White Content Area */}
       <div className="max-w-[1440px] mx-auto px-6 py-10 space-y-12">
+
+        {/* MiniFeed — moved here from top when FeedHero takes the splash slot.
+            Sits above "Creators to follow" so users see content before
+            being asked to follow people. */}
+        {splashyHeroVideoOn && onNavigateToFeed ? (
+          <section>
+            <MiniFeed
+              onOpenFeed={onNavigateToFeed}
+              onMiniFeedClipPlayingChange={setMiniFeedPreviewVideosActive}
+              onCreatorClick={onNavigateToCreator}
+              careerGoalTitle={careerGoalTitle}
+            />
+          </section>
+        ) : null}
 
         {/* Creators to follow — separate carousel */}
         {onNavigateToCreator && discoverCreators.length > 0 && (
