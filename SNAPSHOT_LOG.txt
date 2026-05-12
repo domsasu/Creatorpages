@@ -49,3 +49,22 @@ suggest-to-team vs public Q&A). Plan: introduce a single end-of-MiniFeed CTA on
 Home, drive variant via the `qa` concept track, remove inline FeedAskQuestion
 from FeedPage. Creator-profile CTA deferred. No code changes in this commit —
 this is a clean baseline to revert to if Item 1 goes sideways.
+
+---
+2026-05-08  06380f9  snapshot: chip/hashtag semantics + inline = real FeedMediaCard
+Summary: Split FeedMediaCard's social-context block into 3 clean zones —
+Sponsored chip (top-left disclosure, new isSponsored prop), social-proof
+line (text + tiny icon, NOT a chip — Because/Liked-by), and hashtag chips
+(entities only — #GroupName / #Topic, single uniform purple-25 chip).
+Inline creator suggestion now renders as a real FeedMediaCard with
+isSponsored=true and becauseOverride, not a lookalike. HashtagRow on
+directory cards cleaned of pseudo-tags (trending-this-week,
+followed-by-X). Baseline before: 2763964.
+
+---
+2026-05-08  86b5d7b  snapshot: Shorts feed mode (default) + Mixed mode toggle
+Summary: New FeedShortsStack — vertical 9:16 video tiles, autoplay on
+intersection, bottom title/creator/Follow overlay, right rail with
+like/save/share. Default Feed mode. Mixed mode (the original FeedTimeline)
+reachable via segment toggle in the Feed header. Both modes share the
+same item-level filtering. Baseline before: 06380f9.
