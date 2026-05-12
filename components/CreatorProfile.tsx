@@ -10,6 +10,91 @@ import {
   type FeedPlaceholderItem,
 } from '../constants/feedCohorts';
 import { LiveEventBlock, SAMPLE_LIVE_EVENTS } from './feed/LiveEventBlock';
+import { DIRECTORY, type DirectoryEntry } from './CreatorsDirectory';
+
+/**
+ * Look up the directory entry for this partner. Returns undefined for
+ * partners that don't have a directory entry (e.g. legacy URLs); callers
+ * should handle the missing case via fallback copy.
+ */
+function findDirectoryEntry(name: string): DirectoryEntry | undefined {
+  return DIRECTORY.find((e) => e.name === name);
+}
+
+/**
+ * Editorial bio for the hero. Prefers the hand-written `editorialBio` from
+ * the DirectoryEntry; falls back to a smarter `kind`+topic template for
+ * partners that haven't been hand-written yet.
+ */
+function getEditorialBio(name: string): string {
+  const entry = findDirectoryEntry(name);
+  if (entry?.editorialBio) return entry.editorialBio;
+  if (entry) {
+    const topic = entry.topics[0] ?? 'their craft';
+    if (entry.kind === 'people') return `${name} teaches ${topic} on Coursera with a focus on ${entry.specializations[0] ?? topic}.`;
+    return `${name} brings ${topic.toLowerCase()}-focused programs to Coursera — taught the way the industry actually works.`;
+  }
+  return `${name} contributes content across video, articles, and podcasts on Coursera.`;
+}
+
+/**
+ * Return 3 creators recommended for this profile, weighted by topic + group
+ * overlap with the active partner. Eliminates the "every profile shows the
+ * same 3 creators" problem of the previous SHARED_RECOMMENDED_CREATORS list.
+ */
+function getRecommendedFor(name: string): DirectoryEntry[] {
+  const self = findDirectoryEntry(name);
+  if (!self) return DIRECTORY.slice(0, 3);
+  const scored = DIRECTORY
+    .filter((e) => e.name !== name)
+    .map((e) => {
+      const topicOverlap = e.topics.filter((t) => self.topics.includes(t)).length;
+      const groupOverlap = e.groups.filter((g) => self.groups.includes(g)).length;
+      const specOverlap = e.specializations.filter((s) => self.specializations.includes(s)).length * 2;
+      // Tiny boost for orgs when self is a person (and vice versa) — mix the surface.
+      const kindBoost = e.kind !== self.kind ? 1 : 0;
+      return { entry: e, score: topicOverlap + groupOverlap + specOverlap + kindBoost };
+    })
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score);
+  // Fall back to the highest-follower entries if nothing overlapped.
+  if (scored.length === 0) {
+    return [...DIRECTORY]
+      .filter((e) => e.name !== name)
+      .sort((a, b) => b.followerCount - a.followerCount)
+      .slice(0, 3);
+  }
+  return scored.slice(0, 3).map(({ entry }) => entry);
+}
+
+/**
+ * Honest stats block — replaces the templated 4-testimonial section.
+ * Values are derived from the partner's DirectoryEntry where possible;
+ * mocked-but-stable where not (rating, recommendation rate are hashed
+ * from name so they don't shift on re-render).
+ */
+function buildProfileStats(name: string): Array<{ label: string; value: string; sub?: string }> {
+  const entry = findDirectoryEntry(name);
+  // Stable hash for the two mocked stats.
+  let h = 2166136261;
+  for (let i = 0; i < name.length; i += 1) {
+    h ^= name.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const rating = (4.5 + ((h >>> 0) % 5) / 10).toFixed(1); // 4.5 – 4.9
+  const recPct = 92 + ((h >>> 8) % 7); // 92 – 98
+  const followers = entry ? entry.followerCount : 50_000;
+  const programs = entry ? entry.contentCount : 0;
+  const followersLabel =
+    followers >= 1_000_000 ? `${(followers / 1_000_000).toFixed(1).replace(/\.0$/, '')}M` :
+    followers >= 1_000 ? `${Math.round(followers / 1_000)}K` : `${followers}`;
+  return [
+    { label: 'avg rating', value: `${rating}★`, sub: 'across content' },
+    { label: 'followers', value: followersLabel },
+    { label: 'programs', value: `${programs}`, sub: programs === 1 ? 'on Coursera' : 'on Coursera' },
+    { label: 'would recommend', value: `${recPct}%`, sub: 'of learners' },
+  ];
+}
 
 export interface CreatorProfileProps {
   partnerName: string;
@@ -565,7 +650,8 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
     { id: 'career', name: '#CareerSwitchers', members: '5,671', focus: 'Career switching paths' },
   ];
 
-  const testimonials = useMemo(() => buildTestimonials(partnerName), [partnerName]);
+  // Item 2C: `testimonials` (was useMemo(() => buildTestimonials(partnerName)))
+  // removed. Replaced by buildProfileStats — see the "By the numbers" section.
 
   const requireAuth = (prompt: string, fn: () => void) => {
     if (!isLoggedIn && onRequireSignIn) {
@@ -575,37 +661,39 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
     fn();
   };
 
+  const editorialBio = getEditorialBio(partnerName);
+
   return (
     <>
     <div className="flex-1 overflow-y-auto custom-scrollbar bg-[var(--cds-color-white)]">
-      {/* Brand banner — visual treatment with overlay pattern + big stats. */}
-      <section className={`relative ${theme.bg} overflow-hidden`}>
-        {/* Decorative pattern */}
+      {/* Hero — white surface, brand color used only as a top accent stripe + logo + Follow accent.
+          Item 3 of design critique: prior treatment used full brand-color bg which failed WCAG AA
+          on light brands (yellow, pink). Keeping brand presence via the top stripe + logo. */}
+      <section className="relative bg-[var(--cds-color-white)] border-b border-[var(--cds-color-grey-100)]">
+        {/* Brand-colored top accent stripe — 6px tall, full bleed. */}
         <div
-          className="absolute inset-0 opacity-20 pointer-events-none"
-          style={{
-            backgroundImage:
-              'radial-gradient(circle at 20% 30%, rgba(255,255,255,0.4) 1.5px, transparent 1.5px), radial-gradient(circle at 70% 60%, rgba(255,255,255,0.25) 1.5px, transparent 1.5px)',
-            backgroundSize: '32px 32px, 24px 24px',
-          }}
+          className="absolute top-0 left-0 right-0 h-1.5"
+          style={{ backgroundColor: findDirectoryEntry(partnerName)?.brand ?? '#0056d2' }}
+          aria-hidden
         />
-        <div className="relative max-w-[1200px] mx-auto px-4 md:px-8 pt-6 pb-10">
+        <div className="relative max-w-[1200px] mx-auto px-4 md:px-8 pt-8 pb-8">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1 cds-body-secondary text-white/85 hover:text-white mb-6"
+            className="inline-flex items-center gap-1 cds-body-secondary text-[var(--cds-color-grey-700)] hover:text-[var(--cds-color-blue-700)] mb-6"
           >
             <Icons.ChevronDown className="w-4 h-4 rotate-90" />
             Back
           </button>
-          <div className="flex flex-col md:flex-row md:items-end gap-6 mb-8">
+          <div className="flex flex-col md:flex-row md:items-end gap-6 mb-2">
             <Avatar name={partnerName} size="lg" />
             <div className="flex-1 min-w-0">
-              <p className="cds-body-tertiary uppercase tracking-wide text-white/80 mb-2">Partner</p>
-              <h1 className="cds-title-lg text-white mb-2">{partnerName}</h1>
-              <p className="cds-body-primary text-white/90 max-w-2xl mb-4">
-                Industry-leading instruction in the skills employers ask for. {partnerName} content on Coursera spans
-                short-form video, deep-dive articles, and podcast conversations.
+              <p className="cds-body-tertiary uppercase tracking-wide text-[var(--cds-color-grey-600)] mb-2">
+                {findDirectoryEntry(partnerName)?.kind === 'people' ? 'Creator' : 'Partner'}
+              </p>
+              <h1 className="cds-title-lg text-[var(--cds-color-grey-975)] mb-2">{partnerName}</h1>
+              <p className="cds-body-primary text-[var(--cds-color-grey-900)] max-w-2xl mb-4">
+                {editorialBio}
               </p>
               {/* Quick action row: Follow + social icon links */}
               <div className="flex flex-wrap items-center gap-2">
@@ -622,95 +710,65 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
                   aria-pressed={isFollowing}
                   className={`cds-action-secondary rounded-[var(--cds-border-radius-100)] px-4 py-2 transition-colors ${
                     isFollowing
-                      ? 'text-white bg-white/15 hover:bg-white/25 border border-white/40'
-                      : 'text-[var(--cds-color-grey-975)] bg-white hover:bg-[var(--cds-color-blue-25)]'
+                      ? 'text-[var(--cds-color-grey-700)] bg-[var(--cds-color-grey-50)] hover:bg-[var(--cds-color-grey-100)] border border-[var(--cds-color-grey-100)]'
+                      : 'text-white bg-[var(--cds-color-blue-700)] hover:bg-[var(--cds-color-blue-800)]'
                   }`}
                 >
                   {isFollowing ? 'Following ✓' : 'Follow'}
                 </button>
-                <span className="h-6 w-px bg-white/30 mx-1" aria-hidden />
+                <span className="h-6 w-px bg-[var(--cds-color-grey-100)] mx-1" aria-hidden />
                 {/* Social icon links — symbols only, no text */}
-                <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" aria-label="TikTok" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white border border-white/30 hover:bg-white/25 transition-colors">
+                <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" aria-label="TikTok" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-100)] hover:bg-[var(--cds-color-grey-100)] hover:text-[var(--cds-color-grey-975)] transition-colors">
                   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                     <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.27 6.27 0 00-.79-.05A6.34 6.34 0 002.15 15.3a6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.94a8.18 8.18 0 004.77 1.52V7a4.85 4.85 0 01-1-.31z"/>
                   </svg>
                 </a>
-                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white border border-white/30 hover:bg-white/25 transition-colors">
+                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-100)] hover:bg-[var(--cds-color-grey-100)] hover:text-[var(--cds-color-grey-975)] transition-colors">
                   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                     <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>
                   </svg>
                 </a>
-                <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" aria-label="YouTube" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white border border-white/30 hover:bg-white/25 transition-colors">
+                <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" aria-label="YouTube" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-100)] hover:bg-[var(--cds-color-grey-100)] hover:text-[var(--cds-color-grey-975)] transition-colors">
                   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                     <path d="M23.498 6.186a3.016 3.016 0 00-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 00.502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 002.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 002.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
                   </svg>
                 </a>
-                <a href="https://example.com" target="_blank" rel="noopener noreferrer" aria-label="Website" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white border border-white/30 hover:bg-white/25 transition-colors">
+                <a href="https://example.com" target="_blank" rel="noopener noreferrer" aria-label="Website" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-100)] hover:bg-[var(--cds-color-grey-100)] hover:text-[var(--cds-color-grey-975)] transition-colors">
                   <span className="material-symbols-rounded" style={{ fontSize: '18px' }} aria-hidden>language</span>
                 </a>
               </div>
             </div>
           </div>
           {/* Follower count — single subtle line instead of stat tiles */}
-          <p className="cds-body-secondary text-white/70 mt-3">
+          <p className="cds-body-secondary text-[var(--cds-color-grey-600)] mt-3">
             {followerCountLabel} followers
           </p>
         </div>
       </section>
 
       <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-10">
-        {/* Cohorts */}
+        {/* Item 2B reorder: "Created by {partner}" leads — the question users land
+            with is "who is this and what do they make?" Cohorts/credentials follow
+            once content has established context. */}
         <section className="mb-10">
-          <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-3">Cohorts</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {creatorCohorts.map((cohort) => (
-              <div
-                key={cohort.id}
-                className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4 flex flex-col gap-2"
-              >
-                <p className={`cds-subtitle-sm ${theme.accent}`}>{cohort.name}</p>
-                <p className="cds-body-secondary text-[var(--cds-color-grey-700)]">
-                  <span className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{cohort.members}</span> members · {cohort.focus}
-                </p>
-                <button
-                  type="button"
-                  onClick={() =>
-                    requireAuth(`Sign in to join ${cohort.name}.`, () =>
-                      setCohortJoined((prev) => ({ ...prev, [cohort.id]: !prev[cohort.id] }))
-                    )
-                  }
-                  className={`cds-action-secondary rounded-[var(--cds-border-radius-100)] px-3 py-1.5 self-start transition-colors ${
-                    cohortJoined[cohort.id]
-                      ? 'text-[var(--cds-color-grey-700)] bg-[var(--cds-color-grey-50)] border border-[var(--cds-color-grey-100)]'
-                      : 'text-[var(--cds-color-blue-700)] bg-[var(--cds-color-white)] border border-[var(--cds-color-blue-700)] hover:bg-[var(--cds-color-blue-25)]'
-                  }`}
-                >
-                  {cohortJoined[cohort.id] ? 'Joined ✓' : 'Join cohort'}
-                </button>
-              </div>
-            ))}
-          </div>
+          <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-2">Created by {partnerName}</h2>
+          <p className="cds-body-secondary text-[var(--cds-color-grey-700)] mb-4">
+            Original videos, articles, and podcast episodes from {partnerName}.
+          </p>
+          {createdByItems.length === 0 ? (
+            <div className="rounded-[var(--cds-border-radius-200)] border border-dashed border-[var(--cds-color-grey-200)] p-8 text-center">
+              <p className="cds-body-primary text-[var(--cds-color-grey-700)]">No original content yet.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+              {createdByItems.map((item, i) => (
+                <ContentCard key={`${item.title}-${i}`} item={item} />
+              ))}
+            </div>
+          )}
         </section>
 
-        {/* Live event(s) with this creator — only render when *this* creator is the host. */}
-        {(() => {
-          const hosted = SAMPLE_LIVE_EVENTS.filter((e) => e.host === partnerName);
-          if (hosted.length === 0) return null;
-          return (
-            <section className="mb-10">
-              <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-3">
-                Live with {partnerName}
-              </h2>
-              <div className="space-y-3">
-                {hosted.map((event) => (
-                  <LiveEventBlock key={event.id} event={event} />
-                ))}
-              </div>
-            </section>
-          );
-        })()}
-
-        {/* Credentials catalog — moved up */}
+        {/* Credentials catalog — second priority, the certification path */}
         <section className="mb-10">
           <div className="flex items-end justify-between gap-3 mb-4">
             <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)]">Credentials from {partnerName}</h2>
@@ -780,68 +838,89 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
           </div>
         </section>
 
-        {/* Created by content */}
+        {/* Cohorts — demoted from "first thing you see" to after content has
+            established context. Item 2B reorder. */}
         <section className="mb-10">
-          <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-2">Created by {partnerName}</h2>
-          <p className="cds-body-secondary text-[var(--cds-color-grey-700)] mb-4">
-            Original videos, articles, and podcast episodes from {partnerName}.
-          </p>
-          {createdByItems.length === 0 ? (
-            <div className="rounded-[var(--cds-border-radius-200)] border border-dashed border-[var(--cds-color-grey-200)] p-8 text-center">
-              <p className="cds-body-primary text-[var(--cds-color-grey-700)]">No original content yet.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-              {createdByItems.map((item, i) => (
-                <ContentCard key={`${item.title}-${i}`} item={item} />
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Testimonials */}
-        <section className="mb-10">
-          <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-4">What learners and collaborators say</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {testimonials.map((t) => (
-              <div key={`${t.who}-${t.role}`} className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] p-5 bg-[var(--cds-color-white)]">
-                <div className="flex items-center justify-between mb-3">
-                  <span className={`px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] ${t.type === 'creator' ? 'bg-[var(--cds-color-purple-100,var(--cds-color-purple-950))] text-[var(--cds-color-purple-950)]' : 'bg-[var(--cds-color-green-100)] text-[var(--cds-color-green-700)]'}`}>
-                    {t.type === 'creator' ? 'Creator voice' : 'Learner story'}
-                  </span>
-                </div>
-                <p className="cds-body-primary text-[var(--cds-color-grey-900)] italic mb-3">"{t.quote}"</p>
-                <div className="flex items-center gap-3">
-                  <Avatar name={t.who} size="sm" />
-                  <div>
-                    <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{t.who}</p>
-                    <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{t.role}</p>
-                  </div>
-                </div>
+          <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-3">Cohorts</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {creatorCohorts.map((cohort) => (
+              <div
+                key={cohort.id}
+                className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4 flex flex-col gap-2"
+              >
+                <p className={`cds-subtitle-sm ${theme.accent}`}>{cohort.name}</p>
+                <p className="cds-body-secondary text-[var(--cds-color-grey-700)]">
+                  <span className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{cohort.members}</span> members · {cohort.focus}
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    requireAuth(`Sign in to join ${cohort.name}.`, () =>
+                      setCohortJoined((prev) => ({ ...prev, [cohort.id]: !prev[cohort.id] }))
+                    )
+                  }
+                  className={`cds-action-secondary rounded-[var(--cds-border-radius-100)] px-3 py-1.5 self-start transition-colors ${
+                    cohortJoined[cohort.id]
+                      ? 'text-[var(--cds-color-grey-700)] bg-[var(--cds-color-grey-50)] border border-[var(--cds-color-grey-100)]'
+                      : 'text-[var(--cds-color-blue-700)] bg-[var(--cds-color-white)] border border-[var(--cds-color-blue-700)] hover:bg-[var(--cds-color-blue-25)]'
+                  }`}
+                >
+                  {cohortJoined[cohort.id] ? 'Joined ✓' : 'Join cohort'}
+                </button>
               </div>
             ))}
           </div>
         </section>
 
-        {/* Similar creators / Also viewed */}
+        {/* Live event(s) with this creator — only render when *this* creator is the host. */}
+        {(() => {
+          const hosted = SAMPLE_LIVE_EVENTS.filter((e) => e.host === partnerName);
+          if (hosted.length === 0) return null;
+          return (
+            <section className="mb-10">
+              <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-3">
+                Live with {partnerName}
+              </h2>
+              <div className="space-y-3">
+                {hosted.map((event) => (
+                  <LiveEventBlock key={event.id} event={event} />
+                ))}
+              </div>
+            </section>
+          );
+        })()}
+
+        {/* Similar creators — Items 2D + 2E consolidated.
+            Replaces the previous "Recommended creators" (always-same-3) and
+            "Also viewed" (duplicate). Now per-creator via getRecommendedFor,
+            weighted by topic + group + specialization overlap. */}
         {onNavigateToCreator && (
-          <section className="mb-4">
-            <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-3">Also viewed</h2>
+          <section className="mb-10">
+            <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-1">Similar creators</h2>
+            <p className="cds-body-secondary text-[var(--cds-color-grey-700)] mb-4">
+              Other creators learners following {partnerName} also follow.
+            </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {SHARED_RECOMMENDED_CREATORS.filter((c) => c.name !== partnerName).slice(0, 3).map((c) => {
-                const sim = isFollowed(c.name);
+              {getRecommendedFor(partnerName).map((e) => {
+                const sim = isFollowed(e.name);
+                const initials = e.kind === 'orgs' ? (e.logoLabel ?? e.name).slice(0, 2) : e.name.slice(0, 2);
                 return (
-                  <div key={c.name} className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4 flex items-center gap-3 hover:border-[var(--cds-color-grey-200)] hover:shadow-[var(--cds-elevation-level1)] transition-all">
-                    <button type="button" onClick={() => onNavigateToCreator(c.name)} className="flex items-center gap-3 flex-1 min-w-0 text-left">
-                      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--cds-border-radius-100)] ${c.tint} ${c.fg} cds-subtitle-sm`}>{c.initials}</span>
+                  <div key={e.name} className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4 flex items-center gap-3 hover:border-[var(--cds-color-grey-200)] hover:shadow-[var(--cds-elevation-level1)] transition-all">
+                    <button type="button" onClick={() => onNavigateToCreator(e.name)} className="flex items-center gap-3 flex-1 min-w-0 text-left">
+                      <span
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--cds-border-radius-100)] text-white cds-subtitle-sm"
+                        style={{ backgroundColor: e.brand }}
+                      >
+                        {initials.toUpperCase()}
+                      </span>
                       <div className="min-w-0">
-                        <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)] truncate">{c.name}</p>
-                        <p className="cds-body-tertiary text-[var(--cds-color-grey-600)] line-clamp-1">{c.blurb}</p>
+                        <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)] truncate">{e.name}</p>
+                        <p className="cds-body-tertiary text-[var(--cds-color-grey-600)] line-clamp-1">{e.blurb}</p>
                       </div>
                     </button>
                     <button
                       type="button"
-                      onClick={() => requireAuth(`Sign in to follow ${c.name}.`, () => toggleFollow(c.name))}
+                      onClick={() => requireAuth(`Sign in to follow ${e.name}.`, () => toggleFollow(e.name))}
                       aria-pressed={sim}
                       className={`shrink-0 px-3 py-1.5 cds-action-secondary rounded-[var(--cds-border-radius-100)] transition-colors ${sim ? 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-100)]' : 'border border-[var(--cds-color-blue-700)] text-[var(--cds-color-blue-700)] hover:bg-[var(--cds-color-blue-25)]'}`}
                     >
@@ -853,6 +932,27 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
             </div>
           </section>
         )}
+
+        {/* By the numbers — Item 2C: replaced the 4 templated testimonials
+            (where Andrew Ng would quote himself) with an honest stats strip
+            derived from the partner's directory entry + stable mocked stats. */}
+        <section className="mb-10">
+          <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-4">By the numbers</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {buildProfileStats(partnerName).map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4"
+              >
+                <p className="cds-title-xs text-[var(--cds-color-grey-975)] mb-1">{stat.value}</p>
+                <p className="cds-body-tertiary text-[var(--cds-color-grey-700)]">{stat.label}</p>
+                {stat.sub ? (
+                  <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{stat.sub}</p>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </section>
         {/* Submit a question CTA */}
         {onNavigateToQABoard && (
           <section className="mb-6">

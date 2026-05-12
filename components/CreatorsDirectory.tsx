@@ -30,6 +30,9 @@ export interface DirectoryEntry {
   brand: string;
   /** Override for the logo chip text (defaults to first letter). */
   logoLabel?: string;
+  /** Editorial one-liner used on the creator profile hero. When absent, the
+   * profile falls back to a template derived from `kind` + `topics`. */
+  editorialBio?: string;
 }
 
 export const DIRECTORY: DirectoryEntry[] = [
@@ -44,6 +47,7 @@ export const DIRECTORY: DirectoryEntry[] = [
     followerCount: 4_320_000, contentCount: 18, recommended: true, topVoice: true,
     recentItem: "What's next for Generative AI · 4 min",
     brand: '#5B2D9E',
+    editorialBio: "Andrew's lectures land because he refuses to skip the messy intuition — most ML teachers race to the formula; he stays a beat longer.",
   },
   {
     name: 'Google', kind: 'orgs',
@@ -56,6 +60,7 @@ export const DIRECTORY: DirectoryEntry[] = [
     followerCount: 2_410_000, contentCount: 64, recommended: true, topVoice: true,
     recentItem: 'Google Data Analytics · 6-month path',
     brand: '#1A73E8', logoLabel: 'Google',
+    editorialBio: "Career-first content built around what hiring managers actually open — portfolio-grade projects over abstract theory.",
   },
   {
     name: 'IBM', kind: 'orgs',
@@ -67,6 +72,7 @@ export const DIRECTORY: DirectoryEntry[] = [
     followerCount: 1_180_000, contentCount: 52, recommended: true, topVoice: true,
     recentItem: 'IBM Data Analyst · 4-month path',
     brand: '#0F62FE', logoLabel: 'IBM',
+    editorialBio: "Enterprise-shaped programs that treat learners like future colleagues — every project mirrors the kind of work IBM actually hires for.",
   },
   {
     name: 'Maya Chen', kind: 'people',
@@ -78,6 +84,7 @@ export const DIRECTORY: DirectoryEntry[] = [
     followerCount: 87_400, contentCount: 9, recommended: true,
     recentItem: 'Career switch in 6 months · video',
     brand: '#7E22CE',
+    editorialBio: "Maya teaches the part most data scientists skip: the messy first weeks of a new role, when nobody tells you what the dashboards mean.",
   },
   {
     name: 'Microsoft', kind: 'orgs',
@@ -90,6 +97,7 @@ export const DIRECTORY: DirectoryEntry[] = [
     followerCount: 980_000, contentCount: 48, recommended: true, topVoice: true,
     recentItem: 'Microsoft Project Management Cert',
     brand: '#0067C5', logoLabel: 'Microsoft',
+    editorialBio: "Cert-track content tied to roles Microsoft is hiring for — Power BI, Azure, PM frameworks, all paced for working professionals.",
   },
   {
     name: 'Stanford', kind: 'orgs',
@@ -101,6 +109,7 @@ export const DIRECTORY: DirectoryEntry[] = [
     followerCount: 870_000, contentCount: 31, topVoice: true,
     recentItem: 'Machine Learning · 3-mo specialization',
     brand: '#8C1515', logoLabel: 'Stanford',
+    editorialBio: "Stanford brings the same faculty that teach on campus — expect long-form thinking and proofs, not bite-sized takes.",
   },
   {
     name: 'Meta', kind: 'orgs',
@@ -112,6 +121,7 @@ export const DIRECTORY: DirectoryEntry[] = [
     followerCount: 612_000, contentCount: 24,
     recentItem: 'Meta Front-End Developer Cert',
     brand: '#1877F2', logoLabel: 'Meta',
+    editorialBio: "Production-quality engineering content from the team that ships consumer products at scale — opinionated, current, and never theoretical.",
   },
   {
     name: 'University of London', kind: 'orgs',
@@ -123,6 +133,7 @@ export const DIRECTORY: DirectoryEntry[] = [
     followerCount: 290_000, contentCount: 19,
     recentItem: 'How to read a research paper · 12 min',
     brand: '#A82036', logoLabel: 'U. London',
+    editorialBio: "Research-led courses that treat learners as readers — slower paced, more reading, fewer videos. Best for the deep-diver.",
   },
   {
     name: 'University of Michigan', kind: 'orgs',
@@ -134,6 +145,7 @@ export const DIRECTORY: DirectoryEntry[] = [
     followerCount: 218_000, contentCount: 16,
     recentItem: 'Applied Data Science with Python',
     brand: '#00274C', logoLabel: 'U. Michigan',
+    editorialBio: "Applied statistics and data science taught the way working analysts actually use it — Python-first, less proof-heavy.",
   },
   {
     name: 'Yale', kind: 'orgs',
@@ -145,6 +157,7 @@ export const DIRECTORY: DirectoryEntry[] = [
     followerCount: 184_000, contentCount: 12,
     recentItem: 'The Science of Well-Being',
     brand: '#0F4D92', logoLabel: 'Yale',
+    editorialBio: "Liberal-arts-anchored courses for learners who want to think, not just upskill. The Science of Well-Being is what put them on this map.",
   },
   {
     name: 'Jordan K.', kind: 'people',
@@ -156,6 +169,7 @@ export const DIRECTORY: DirectoryEntry[] = [
     followerCount: 62_900, contentCount: 12,
     recentItem: 'PM frameworks cheat sheet · 7 min',
     brand: '#1F6FEB',
+    editorialBio: "Jordan teaches PM the way he managed it: frameworks first, then the messy reality of executing them inside real product teams.",
   },
   {
     name: 'Felipe S.', kind: 'people',
@@ -168,6 +182,7 @@ export const DIRECTORY: DirectoryEntry[] = [
     followerCount: 41_300, contentCount: 7,
     recentItem: 'Shipping AI features · 12 min',
     brand: '#15803D',
+    editorialBio: "Felipe's videos show actual shipping engineers building actual features — no curated polish, just what's on the screen at 11pm Friday.",
   },
   {
     name: 'Anya P.', kind: 'people',
@@ -179,6 +194,7 @@ export const DIRECTORY: DirectoryEntry[] = [
     followerCount: 34_200, contentCount: 5,
     recentItem: 'Creative coding starter pack',
     brand: '#DB2777',
+    editorialBio: "Anya teaches design like an art teacher would: less software-tutorial, more why-this-shape-not-that. Pairs creative coding with traditional craft.",
   },
   {
     name: 'Priya Patel', kind: 'people',
@@ -190,6 +206,7 @@ export const DIRECTORY: DirectoryEntry[] = [
     followerCount: 22_100, contentCount: 4,
     recentItem: 'Portfolio project hiring managers open',
     brand: '#CA8A04',
+    editorialBio: "Priya runs interview prep the way hiring managers wish candidates would prepare: portfolio first, talking points second, behavioral last.",
   },
 ];
 
