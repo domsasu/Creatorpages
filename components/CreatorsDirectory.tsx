@@ -265,21 +265,8 @@ const LogoMark: React.FC<{ entry: DirectoryEntry; size?: 'lg' | 'md' | 'sm' }> =
 
 /**
  * Item 4 + 10 of design critique consolidated the badge taxonomy.
- *
- * Before: 4 overlapping badges (Trending / Top Voice / Top Pick / Recommended),
- *         plus "Recommended for you" reused as a Feed source-segment label.
- *
- * After:  2 semantic axes —
- *           • Editor's pick  (Quality   — earned, scarce, opinionated)
- *           • Trending       (Momentum  — temporal, derived from data)
- *         The "Recommended" badge is gone (vague — recommended by whom?), and
- *         the Feed segment was renamed "For you" so the word isn't doing two
- *         different jobs.
- *
- *         TopVoiceBadge / TopPickBadge / RecommendedBadge are kept as
- *         deprecated thin wrappers around EditorsPickBadge to avoid an
- *         accidental UI change anywhere they might still be referenced;
- *         they should be removed in a follow-up sweep.
+ * Two semantic axes: Editor's pick (Quality) + Trending (Momentum).
+ * The "Recommended" / "Top Voice" / "Top Pick" badges were dropped.
  */
 const TrendingBadge: React.FC = () => (
   <span className="inline-flex items-center gap-1 px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] bg-[var(--cds-color-yellow-50)] text-[var(--cds-color-yellow-700)]">
@@ -295,34 +282,8 @@ const EditorsPickBadge: React.FC = () => (
   </span>
 );
 
-// Deprecated aliases. Kept so any straggler references don't break.
-const TopVoiceBadge = EditorsPickBadge;
-const TopPickBadge = EditorsPickBadge;
-
-/** Hashtags = clickable entities only (group / community / specialization).
- * Earlier this generated "#trending-this-week" and "#followed-by-X" — those
- * are descriptors and reasons, not entities, and they conflated the
- * social-proof and discovery layers. Trending is a separate Trending badge
- * (Item 4); "followed by" is a Because-line concept handled on the feed
- * card, not on the directory entry. */
-const HashtagRow: React.FC<{ entry: DirectoryEntry }> = ({ entry }) => {
-  const tags: string[] = [];
-  for (const g of entry.groups.slice(0, 2)) tags.push(g.replace(/[^A-Za-z0-9]+/g, ''));
-  for (const s of entry.specializations.slice(0, 2)) tags.push(s.replace(/[^A-Za-z0-9]+/g, ''));
-  if (tags.length === 0) return null;
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {tags.slice(0, 4).map((t) => (
-        <span
-          key={t}
-          className="inline-flex items-center rounded-[var(--cds-border-radius-400)] px-2 py-0.5 cds-body-tertiary bg-[var(--cds-color-purple-25,var(--cds-color-grey-50))] text-[var(--cds-color-purple-700,var(--cds-color-grey-700))] hover:bg-[var(--cds-color-purple-50,var(--cds-color-grey-100))] cursor-pointer"
-        >
-          #{t}
-        </span>
-      ))}
-    </div>
-  );
-};
+// (HashtagRow removed — no longer rendered on directory cards after the
+// Item 9 density trim. Hashtags live on the creator profile now.)
 
 /**
  * Polished V2 — adds a tinted cover gradient using the entry's brand color, larger logo + name treatment,
@@ -338,7 +299,9 @@ const DirectoryCardPolished: React.FC<{
   const brand = entry.brand;
   return (
     <article className="group relative rounded-[var(--cds-border-radius-200)] bg-[var(--cds-color-white)] border border-[var(--cds-color-grey-100)] overflow-hidden hover:shadow-[var(--cds-elevation-level1)] transition-shadow">
-      {/* Brand-tinted cover */}
+      {/* Brand-tinted cover — Item 9: shorter (h-10) to tighten the card.
+          A directory's job is triage; the cover earns its place as brand
+          recognition but doesn't need to be a header billboard. */}
       <button
         type="button"
         onClick={onOpen}
@@ -346,23 +309,12 @@ const DirectoryCardPolished: React.FC<{
         className="block w-full text-left"
       >
         <div
-          className="relative h-14"
+          className="relative h-10"
           style={{
             background: `linear-gradient(135deg, ${brand}24 0%, ${brand}10 60%, transparent 100%)`,
           }}
-        >
-          <div
-            className="absolute inset-0 opacity-[0.18] mix-blend-multiply pointer-events-none"
-            style={{
-              backgroundImage: 'radial-gradient(circle at 30% 50%, rgba(0,0,0,0.4) 1px, transparent 1px), radial-gradient(circle at 75% 30%, rgba(0,0,0,0.3) 1px, transparent 1px)',
-              backgroundSize: '24px 24px, 18px 18px',
-            }}
-            aria-hidden
-          />
-          <div className="absolute top-3 right-3 flex flex-wrap gap-1.5">
-            {/* Trending / Top Voice badges intentionally removed */}
-          </div>
-        </div>
+          aria-hidden
+        />
       </button>
 
       <div className="px-4 pb-4 -mt-6">
@@ -380,43 +332,30 @@ const DirectoryCardPolished: React.FC<{
               <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">followers</p>
             </div>
           </div>
-          <div className="mt-2">
-            <span className="block cds-subtitle-md text-[var(--cds-color-grey-975)] truncate">{entry.name}</span>
+          <div className="mt-2 flex items-center gap-1.5 flex-wrap">
+            <span className="cds-subtitle-md text-[var(--cds-color-grey-975)] truncate">{entry.name}</span>
+            {/* Item 9: one badge max on the card (Editor's pick wins over
+                Trending). Multi-badge stacks moved to the profile. */}
+            {entry.topVoice ? (
+              <EditorsPickBadge />
+            ) : entry.trending ? (
+              <TrendingBadge />
+            ) : null}
           </div>
         </button>
 
-        {/* Badges — Item 4 + 10: only Editor's pick (quality) + Trending
-            (momentum). "Recommended" badge dropped (was vague). */}
-        <div className="flex flex-wrap gap-1.5 mb-2">
-          {entry.topVoice ? <EditorsPickBadge /> : null}
-          {entry.trending ? <TrendingBadge /> : null}
-        </div>
-
-        <p className="cds-body-secondary text-[var(--cds-color-grey-700)] line-clamp-2 mb-3 min-h-[2.5em]">
+        {/* One-line specialty (was clamp-2 with min-h padding; Item 9
+            trims to clamp-1 so the card scans faster). Hashtag chips +
+            "Recent: ..." line removed — those live on the profile now. */}
+        <p className="cds-body-secondary text-[var(--cds-color-grey-700)] line-clamp-1 mb-3">
           {entry.blurb}
         </p>
-
-        {/* Tag chips */}
-        <div className="flex flex-wrap gap-1.5 mb-3">
-          {entry.tags.slice(0, 2).map((t) => (
-            <span key={t} className="px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-400)] bg-[var(--cds-color-purple-25,var(--cds-color-grey-50))] text-[var(--cds-color-purple-700,var(--cds-color-grey-700))]">
-              #{t}
-            </span>
-          ))}
-        </div>
-
-        {entry.recentItem ? (
-          <p className="cds-body-tertiary text-[var(--cds-color-grey-700)] line-clamp-1 mb-3">
-            <span className="text-[var(--cds-color-grey-600)]">Recent:</span> {entry.recentItem}
-          </p>
-        ) : null}
 
         <FollowButton
           isFollowed={isFollowed}
           onClick={onToggleFollow}
           size="md"
           fullWidth
-          className="mt-3"
           ariaLabel={`${isFollowed ? 'Unfollow' : 'Follow'} ${entry.name}`}
         />
       </div>
@@ -443,20 +382,13 @@ const DirectoryCard: React.FC<{
         <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">followers</p>
       </div>
     </button>
-    {/* Badge + tag row */}
-    <div className="flex flex-wrap gap-1.5">
-      {entry.topVoice ? <EditorsPickBadge /> : null}
-      {entry.trending ? <TrendingBadge /> : null}
-      {entry.tags.slice(0, 2).map((t) => (
-        <span key={t} className="px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-400)] bg-[var(--cds-color-purple-25,var(--cds-color-grey-50))] text-[var(--cds-color-purple-700,var(--cds-color-grey-700))]">
-          #{t}
-        </span>
-      ))}
-    </div>
-    {entry.recentItem ? (
-      <p className="cds-body-tertiary text-[var(--cds-color-grey-600)] line-clamp-1">
-        Recent: {entry.recentItem}
-      </p>
+    {/* Item 9: single badge max (Editor's pick wins over Trending).
+        Hashtag chips + "Recent: ..." line removed — those live on the
+        profile now. */}
+    {(entry.topVoice || entry.trending) ? (
+      <div className="flex flex-wrap gap-1.5">
+        {entry.topVoice ? <EditorsPickBadge /> : <TrendingBadge />}
+      </div>
     ) : null}
     <FollowButton
       isFollowed={isFollowed}

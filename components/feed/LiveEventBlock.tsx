@@ -79,62 +79,56 @@ interface LiveEventBlockProps {
 export const LiveEventBlock: React.FC<LiveEventBlockProps> = ({ event, onRSVP, onCreatorClick }) => {
   const { dateLabel, timeLabel, daysAway } = formatEventDate(event.startsAt);
   const tint = KIND_TINT[event.kind];
+  const whenLabel = daysAway > 0 ? `${daysAway}d away` : daysAway === 0 ? 'Today' : 'Past';
   return (
+    /* Slimmer fireside / live-event block — was a hero-sized banner with
+       a dot pattern, big two-line title, blurb, meta line, and stacked
+       primary + secondary CTAs (≈ 200px tall). Tightened to a single-row
+       compact card (~88px tall) with a LIVE pill + date | title + host
+       | RSVP button. Decorative dot pattern dropped. Blurb + "X attending
+       · Y min" meta line removed — context lives on the event detail
+       page, not the inline banner. */
     <article className={`relative overflow-hidden rounded-[var(--cds-border-radius-200)] ${tint} text-white shadow-[var(--cds-elevation-level1)]`}>
-      <div
-        className="absolute inset-0 opacity-25 pointer-events-none"
-        style={{
-          backgroundImage: 'radial-gradient(circle at 20% 30%, rgba(255,255,255,0.4) 1.5px, transparent 1.5px), radial-gradient(circle at 70% 70%, rgba(255,255,255,0.3) 1.5px, transparent 1.5px)',
-          backgroundSize: '32px 32px, 24px 24px',
-        }}
-      />
-      <div className="relative p-5 grid grid-cols-1 md:grid-cols-[auto,1fr,auto] gap-5 items-center">
-        <div className="flex md:flex-col items-center gap-3 md:gap-1 md:min-w-[88px]">
-          <div className="cds-body-tertiary uppercase tracking-wide text-white/80">Live</div>
-          <div className="cds-title-xs text-white">{dateLabel}</div>
-          <div className="cds-body-tertiary text-white/85">{timeLabel}</div>
+      <div className="relative px-4 py-3 flex items-center gap-3 flex-wrap md:flex-nowrap">
+        {/* Date/time block */}
+        <div className="shrink-0 inline-flex items-center gap-2">
+          <span className="inline-flex items-center px-1.5 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] bg-white/20 text-white tracking-wide">
+            LIVE
+          </span>
+          <span className="cds-subtitle-sm text-white">{dateLabel}</span>
+          <span className="cds-body-tertiary text-white/80">{timeLabel}</span>
+          <span className="cds-body-tertiary text-white/70">· {whenLabel}</span>
         </div>
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap mb-1">
-            <span className="px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] bg-white/15 text-white">
-              {KIND_LABEL[event.kind]}
-            </span>
-            <span className="cds-body-tertiary text-white/85">
-              with{' '}
+
+        {/* Title + host */}
+        <div className="min-w-0 flex-1">
+          <p className="cds-subtitle-sm text-white truncate">
+            {event.title}
+            <span className="text-white/80 font-normal">
+              {' · with '}
               {onCreatorClick ? (
                 <button
                   type="button"
                   onClick={() => onCreatorClick(event.host)}
-                  className="cds-subtitle-sm text-white hover:underline"
+                  className="hover:underline"
                 >
                   {event.host}
                 </button>
               ) : (
-                <span className="cds-subtitle-sm text-white">{event.host}</span>
+                event.host
               )}
             </span>
-          </div>
-          <h3 className="cds-subtitle-lg text-white mb-1 line-clamp-2">{event.title}</h3>
-          <p className="cds-body-secondary text-white/90 line-clamp-2">{event.blurb}</p>
-          <p className="cds-body-tertiary text-white/85 mt-1">
-            {event.rsvpCount.toLocaleString()} attending · {event.durationMin} min · {daysAway > 0 ? `${daysAway} days away` : daysAway === 0 ? 'today' : 'past'}
           </p>
         </div>
-        <div className="flex md:flex-col gap-2 md:items-end">
-          <button
-            type="button"
-            onClick={onRSVP}
-            className="cds-action-primary text-[var(--cds-color-grey-975)] bg-white hover:bg-[var(--cds-color-blue-25)] rounded-[var(--cds-border-radius-100)] px-4 py-2"
-          >
-            Save my seat
-          </button>
-          <button
-            type="button"
-            className="cds-action-secondary text-white border border-white/40 rounded-[var(--cds-border-radius-100)] px-4 py-2 hover:bg-white/10"
-          >
-            Add to calendar
-          </button>
-        </div>
+
+        {/* RSVP */}
+        <button
+          type="button"
+          onClick={onRSVP}
+          className="shrink-0 cds-action-secondary text-[var(--cds-color-grey-975)] bg-white hover:bg-[var(--cds-color-blue-25)] rounded-[var(--cds-border-radius-100)] px-3 py-1.5"
+        >
+          Save my seat
+        </button>
       </div>
     </article>
   );
