@@ -85,3 +85,11 @@ banner (~200px) to compact single-row card (~88px). ~290 lines of dead
 code removed: Testimonial/buildTestimonials, RecommendedByCreator +
 SHARED_RECOMMENDED_* arrays, HashtagRow, Top*Badge aliases,
 FeedAskQuestion.tsx file. Baseline before: b009b58.
+
+---
+2026-05-08  77db4c9  snapshot: Home reorg — FeedHero up top, MiniFeed above Creators-to-follow
+Summary: V1 Home now leads with the cinematic FeedHero video preview
+(supports 4 hero concept variants via useConcept('hero')) instead of the
+MiniFeed. MiniFeed moved down to sit above "Creators to follow" so users
+see content before being asked to follow people. Gated on splashyHeroVideo
+flag. V2 unchanged (MiniFeed stays at top). Baseline before: a89aef9.
