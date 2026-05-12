@@ -32,6 +32,14 @@ interface FeedMediaCardProps {
   isCreatorFollowed?: boolean;
   /** V2: toggle follow. */
   onToggleFollow?: (name: string) => void;
+  /** Inline-suggestion mode: marks the card as promoted creator discovery.
+   * Renders a "Sponsored" chip above the social-proof line so the disclosure
+   * is honest (and distinct from organic content). */
+  isSponsored?: boolean;
+  /** Overrides the auto-computed "Because" reason line. Used by the inline
+   * creator-suggestion card to supply a tailored reason ("Because you follow
+   * Andrew Ng", "Because you're exploring AI"). */
+  becauseOverride?: string;
 }
 
 function stableHash(str: string): number {
@@ -236,6 +244,8 @@ export const FeedMediaCard: React.FC<FeedMediaCardProps> = ({
   onCourseClick,
   isCreatorFollowed = false,
   onToggleFollow,
+  isSponsored = false,
+  becauseOverride,
 }) => {
   const {
     type,
@@ -273,16 +283,13 @@ export const FeedMediaCard: React.FC<FeedMediaCardProps> = ({
   const totalReactions = (Object.keys(reactionBaseline) as ReactionId[])
     .reduce((s, id) => s + reactionCount(id), 0);
 
-  // Hashtags: creator handle + disciplines + simulated "who liked" cohort
-  const cohortLikedBy = useMemo(() => {
-    const h = stableHash(title);
-    const pool = ['careerswitchers', 'AIpowered', 'coursera', 'design', 'engineering'];
-    return pool[h % pool.length];
-  }, [title]);
-  const hashtags: string[] = [
-    item.clipCreatorName ? item.clipCreatorName.toLowerCase().replace(/[^a-z0-9]+/g, '') : '',
+  // Entity hashtags = creator handle + discipline slugs only.
+  // The pseudo-tag "liked-by-X" was removed (it's a descriptor, not a
+  // clickable entity); that signal is carried by the social-proof line
+  // now. socialContextTags' real "#Entity" entries are merged in below.
+  const entityHashtags: string[] = [
+    item.clipCreatorName ? item.clipCreatorName.replace(/[^A-Za-z0-9]+/g, '') : '',
     ...(item.clipDisciplineSlugs ?? []).slice(0, 2),
-    `liked-by-${cohortLikedBy}`,
   ].filter(Boolean);
   const podcastTitleId = useId();
   const podcastAudioRef = useRef<HTMLAudioElement>(null);
@@ -386,47 +393,89 @@ export const FeedMediaCard: React.FC<FeedMediaCardProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [podcastPlayerOpen, closePodcastPlayer]);
 
-  const socialTags = item.socialContextTags ?? [];
-  // If this creator is followed, prepend a "because you follow X" chip and de-dup any generic ones
-  const allSocialTags = isCreatorFollowed && item.clipCreatorName
-    ? [`because you follow ${item.clipCreatorName}`, ...socialTags.filter((t) => !t.startsWith('liked by'))]
-    : socialTags;
-  const visibleSocialTags = allSocialTags.slice(0, 3);
+  /**
+   * Split `socialContextTags` into clean semantic categories — fixes the
+   * earlier critique where chips mixed thumbs / because / trending / real
+   * hashtags into one indistinguishable row. Now:
+   *
+   *   • Hashtag chips = clickable entities only (#GroupName / #Topic)
+   *   • Social proof line = "Because you follow X" or "Liked by X"
+   *     rendered as plain text + small inline icon, NOT a chip
+   *   • Trending = its own small badge inline with the social proof line
+   *   • Sponsored = its own disclosure chip, shown only when isSponsored
+   */
+  const rawSocialTags = item.socialContextTags ?? [];
+  const socialContextHashtags = rawSocialTags
+    .filter((t) => t.startsWith('#'))
+    .map((t) => t.slice(1)); // strip leading # to match entityHashtags style
+  // Merge entity hashtags (creator + disciplines) with any social-context
+  // hashtag entries; de-duplicate (case-insensitive).
+  const mergedEntityHashtags = Array.from(
+    new Map(
+      [...entityHashtags, ...socialContextHashtags].map((t) => [t.toLowerCase(), t])
+    ).values()
+  );
+  const likedByTag = rawSocialTags.find((t) => t.startsWith('liked by'));
+  const trendingTag = rawSocialTags.find((t) => t.startsWith('trending in'));
+  // Auto-because if the user follows the creator; explicit override (used by
+  // the sponsored inline suggestion) wins.
+  const becauseLine =
+    becauseOverride ??
+    (isCreatorFollowed && item.clipCreatorName ? `Because you follow ${item.clipCreatorName}` : null);
+  // One social proof line max — Because takes priority over Liked-by.
+  const proofIcon = becauseLine ? 'group' : likedByTag ? 'favorite' : null;
+  const proofText = becauseLine ?? likedByTag ?? null;
 
   return (
     <article className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4 shadow-sm">
-      {/* Social context chips — trending, topic hashtags, liked-by, follow-based */}
-      {visibleSocialTags.length > 0 ? (
+      {/* Sponsored disclosure — only on promoted creator-suggestion cards. */}
+      {isSponsored ? (
+        <div className="mb-2">
+          <span className="inline-flex items-center px-1.5 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)]">
+            Sponsored
+          </span>
+        </div>
+      ) : null}
+
+      {/* Social proof line — plain text + tiny icon, not a chip. Trending
+          badge sits inline when applicable. One line max. */}
+      {(proofText || trendingTag) ? (
+        <div className="mb-2 flex items-center flex-wrap gap-2 cds-body-tertiary text-[var(--cds-color-grey-600)]">
+          {proofText ? (
+            <span className="inline-flex items-center gap-1">
+              {proofIcon ? (
+                <span
+                  className="material-symbols-rounded text-[var(--cds-color-grey-700)]"
+                  style={{ fontSize: '14px', fontVariationSettings: proofIcon === 'favorite' ? "'FILL' 1" : undefined }}
+                  aria-hidden
+                >
+                  {proofIcon}
+                </span>
+              ) : null}
+              <span className="italic">{proofText}</span>
+            </span>
+          ) : null}
+          {trendingTag ? (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0 rounded-[var(--cds-border-radius-50)] bg-[var(--cds-color-yellow-50)] text-[var(--cds-color-yellow-700)]">
+              <span className="material-symbols-rounded" style={{ fontSize: '12px' }} aria-hidden>trending_up</span>
+              Trending
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Hashtag chips — clickable entities only (#GroupName / #Topic). One
+          uniform visual; no icons; cursor-pointer signals interactivity. */}
+      {mergedEntityHashtags.length > 0 ? (
         <div className="mb-3 flex flex-wrap gap-1.5">
-          {visibleSocialTags.map((tag) => {
-            const isFollowBased = tag.startsWith('because you follow') || tag.startsWith('liked by');
-            const isHashtag = tag.startsWith('#');
-            const isTrending = tag.startsWith('trending in');
-            return (
-              <span
-                key={tag}
-                className={`inline-flex items-center rounded-[var(--cds-border-radius-400)] px-2 py-0.5 cds-body-tertiary ${
-                  isFollowBased
-                    ? 'bg-[var(--cds-color-blue-25)] text-[var(--cds-color-blue-700)]'
-                    : isHashtag
-                    ? 'bg-[var(--cds-color-purple-25,var(--cds-color-grey-50))] text-[var(--cds-color-purple-700,var(--cds-color-grey-700))]'
-                    : isTrending
-                    ? 'bg-[var(--cds-color-green-25,var(--cds-color-grey-50))] text-[var(--cds-color-green-700)]'
-                    : 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)]'
-                }`}
-              >
-                {isFollowBased && (
-                  <span className="material-symbols-rounded mr-0.5" style={{ fontSize: '11px' }}>
-                    {tag.startsWith('because you follow') ? 'group' : 'thumb_up'}
-                  </span>
-                )}
-                {isTrending && (
-                  <span className="material-symbols-rounded mr-0.5" style={{ fontSize: '11px' }}>trending_up</span>
-                )}
-                {tag}
-              </span>
-            );
-          })}
+          {mergedEntityHashtags.slice(0, 4).map((tag) => (
+            <span
+              key={tag}
+              className="inline-flex items-center rounded-[var(--cds-border-radius-400)] px-2 py-0.5 cds-body-tertiary bg-[var(--cds-color-purple-25,var(--cds-color-grey-50))] text-[var(--cds-color-purple-700,var(--cds-color-grey-700))] hover:bg-[var(--cds-color-purple-50,var(--cds-color-grey-100))] cursor-pointer"
+            >
+              #{tag}
+            </span>
+          ))}
         </div>
       ) : null}
       <div className="mb-3 flex items-center gap-2">
@@ -727,19 +776,9 @@ export const FeedMediaCard: React.FC<FeedMediaCardProps> = ({
         </p>
       ) : null}
 
-      {/* Hashtags row */}
-      {hashtags.length > 0 ? (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {hashtags.map((tag) => (
-            <span
-              key={tag}
-              className="cds-body-tertiary text-[var(--cds-color-blue-700)] hover:underline cursor-default"
-            >
-              #{tag}
-            </span>
-          ))}
-        </div>
-      ) : null}
+      {/* (Old hashtag row removed — hashtags now render at the top of the
+          card via mergedEntityHashtags so they live alongside the social
+          proof line in a single semantic zone.) */}
 
       {/* Reactions: single trigger (grey 😊 + when none, brand-tinted current emoji when set) opens a popover. Tap an emoji to set, tap the same one again to remove. */}
       <ReactionRow

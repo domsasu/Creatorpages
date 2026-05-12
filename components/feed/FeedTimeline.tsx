@@ -5,7 +5,6 @@ import {
 } from '../../constants/feedPreviewVideos';
 import type { FeedCohortId, FeedPlaceholderItem } from '../../constants/feedCohorts';
 import { FeedMediaCard } from './FeedMediaCard';
-import { FollowButton } from '../FollowButton';
 
 /** Minimal creator info passed as inline discovery slots between feed items.
  *
@@ -30,111 +29,27 @@ export interface FeedCreatorSlot {
   becauseReason?: string;
 }
 
-/** Inline creator-discovery card — content-card treatment with Sponsored
- * disclosure + "Because X" reason line + sample clip preview.
+/**
+ * Inline creator suggestion = a real FeedMediaCard with two extra props
+ * (isSponsored + becauseOverride). Visually identical to surrounding feed
+ * items by construction — no lookalike component, no visual drift.
  *
- * Hash-derived thumbnail gradient (matches the ContentCard pattern in
- * CreatorProfile) so the card reads as a real piece of media even without
- * real video data. The play glyph indicates the clip is the creator's
- * sample content.
+ * The slot's sampleItem (title/type/meta) is synthesized into a
+ * FeedPlaceholderItem so FeedMediaCard can render it uniformly.
  */
-const FeedInlineCreatorCard: React.FC<{ slot: FeedCreatorSlot }> = ({ slot }) => {
-  const initials = slot.name.slice(0, 2).toUpperCase();
-  // Stable gradient per creator, used for the sample-clip thumbnail.
-  const tint = React.useMemo(() => {
-    let n = 2166136261;
-    for (let i = 0; i < slot.name.length; i += 1) {
-      n ^= slot.name.charCodeAt(i);
-      n = Math.imul(n, 16777619);
-    }
-    const tints = [
-      'from-[var(--cds-color-blue-700)] to-[var(--cds-color-purple-950)]',
-      'from-[var(--cds-color-pink-700)] to-[var(--cds-color-yellow-700)]',
-      'from-[var(--cds-color-green-700)] to-[var(--cds-color-blue-700)]',
-      'from-[var(--cds-color-purple-950)] to-[var(--cds-color-pink-700)]',
-      'from-[var(--cds-color-yellow-700)] to-[var(--cds-color-red-700)]',
-    ];
-    return tints[n % tints.length];
-  }, [slot.name]);
-
-  return (
-    <article className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] overflow-hidden">
-      <div className="flex items-stretch gap-3">
-        {/* Sample clip thumbnail — gradient + play glyph */}
-        <button
-          type="button"
-          onClick={slot.onOpen}
-          aria-label={`Open ${slot.name}${slot.sampleItem ? ` — ${slot.sampleItem.title}` : ''}`}
-          className={`relative shrink-0 w-40 aspect-video bg-gradient-to-br ${tint} text-white flex items-center justify-center hover:opacity-95 transition-opacity`}
-        >
-          <span
-            className="material-symbols-rounded"
-            style={{ fontSize: '36px', fontVariationSettings: "'FILL' 1" }}
-            aria-hidden
-          >
-            play_arrow
-          </span>
-          {slot.sampleItem?.meta ? (
-            <span className="absolute bottom-1.5 right-1.5 cds-body-tertiary text-white bg-black/45 backdrop-blur-[2px] px-1.5 py-0.5 rounded-[var(--cds-border-radius-50)]">
-              {slot.sampleItem.meta}
-            </span>
-          ) : null}
-        </button>
-
-        {/* Right-side metadata */}
-        <div className="flex-1 min-w-0 py-3 pr-3 flex flex-col gap-1">
-          {/* Top row: Sponsored disclosure + Because reason */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center px-1.5 py-0 cds-body-tertiary rounded-[var(--cds-border-radius-50)] bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)]">
-              Sponsored
-            </span>
-            {slot.becauseReason ? (
-              <span className="cds-body-tertiary text-[var(--cds-color-grey-600)] italic truncate">
-                {slot.becauseReason}
-              </span>
-            ) : null}
-          </div>
-
-          {/* Title — the sample clip's title, not the creator name */}
-          {slot.sampleItem ? (
-            <button
-              type="button"
-              onClick={slot.onOpen}
-              className="cds-subtitle-sm text-[var(--cds-color-grey-975)] hover:text-[var(--cds-color-blue-700)] transition-colors text-left line-clamp-2 mt-0.5"
-            >
-              {slot.sampleItem.title}
-            </button>
-          ) : null}
-
-          {/* Creator attribution + Follow button */}
-          <div className="mt-auto pt-1 flex items-center gap-2 min-w-0">
-            <span
-              className="shrink-0 h-6 w-6 rounded-full flex items-center justify-center text-white cds-body-tertiary font-semibold"
-              style={{ backgroundColor: slot.brand }}
-              aria-hidden
-            >
-              {initials}
-            </span>
-            <button
-              type="button"
-              onClick={slot.onOpen}
-              className="cds-body-tertiary text-[var(--cds-color-grey-900)] hover:text-[var(--cds-color-blue-700)] transition-colors truncate"
-            >
-              {slot.name}
-            </button>
-            <FollowButton
-              isFollowed={slot.isFollowed}
-              onClick={slot.onToggle}
-              size="sm"
-              className="ml-auto shrink-0"
-              ariaLabel={`${slot.isFollowed ? 'Unfollow' : 'Follow'} ${slot.name}`}
-            />
-          </div>
-        </div>
-      </div>
-    </article>
-  );
-};
+function slotAsFeedItem(slot: FeedCreatorSlot): FeedPlaceholderItem {
+  const sample = slot.sampleItem;
+  return {
+    type: sample?.type ?? 'video',
+    title: sample?.title ?? `Latest from ${slot.name}`,
+    subtitle: slot.blurb,
+    meta: sample?.meta ?? '',
+    clipCreatorName: slot.name,
+    // No hashtag chips / liked-by here — the Sponsored chip + Because line
+    // carry all the social context this card needs.
+    socialContextTags: [],
+  };
+}
 
 interface FeedTimelineProps {
   cohortId: FeedCohortId | 'all';
@@ -221,7 +136,16 @@ export const FeedTimeline: React.FC<FeedTimelineProps> = ({
               isCreatorFollowed={creatorFollowed}
               onToggleFollow={onToggleFollow}
             />
-            {creatorSlot && <FeedInlineCreatorCard slot={creatorSlot} />}
+            {creatorSlot && (
+              <FeedMediaCard
+                item={slotAsFeedItem(creatorSlot)}
+                onCreatorClick={() => creatorSlot.onOpen()}
+                isCreatorFollowed={creatorSlot.isFollowed}
+                onToggleFollow={() => creatorSlot.onToggle()}
+                isSponsored
+                becauseOverride={creatorSlot.becauseReason}
+              />
+            )}
           </React.Fragment>
         );
       })}

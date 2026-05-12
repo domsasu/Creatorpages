@@ -299,18 +299,23 @@ const EditorsPickBadge: React.FC = () => (
 const TopVoiceBadge = EditorsPickBadge;
 const TopPickBadge = EditorsPickBadge;
 
+/** Hashtags = clickable entities only (group / community / specialization).
+ * Earlier this generated "#trending-this-week" and "#followed-by-X" — those
+ * are descriptors and reasons, not entities, and they conflated the
+ * social-proof and discovery layers. Trending is a separate Trending badge
+ * (Item 4); "followed by" is a Because-line concept handled on the feed
+ * card, not on the directory entry. */
 const HashtagRow: React.FC<{ entry: DirectoryEntry }> = ({ entry }) => {
   const tags: string[] = [];
-  if (entry.trending) tags.push('trending-this-week');
-  for (const g of entry.groups.slice(0, 2)) tags.push(`followed-by-${g.toLowerCase().replace(/[^a-z0-9]+/g, '')}`);
-  for (const s of entry.specializations.slice(0, 2)) tags.push(s.toLowerCase().replace(/[^a-z0-9]+/g, ''));
+  for (const g of entry.groups.slice(0, 2)) tags.push(g.replace(/[^A-Za-z0-9]+/g, ''));
+  for (const s of entry.specializations.slice(0, 2)) tags.push(s.replace(/[^A-Za-z0-9]+/g, ''));
   if (tags.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-1.5">
       {tags.slice(0, 4).map((t) => (
         <span
           key={t}
-          className="cds-body-tertiary text-[var(--cds-color-grey-700)] hover:text-[var(--cds-color-blue-700)] cursor-default"
+          className="inline-flex items-center rounded-[var(--cds-border-radius-400)] px-2 py-0.5 cds-body-tertiary bg-[var(--cds-color-purple-25,var(--cds-color-grey-50))] text-[var(--cds-color-purple-700,var(--cds-color-grey-700))] hover:bg-[var(--cds-color-purple-50,var(--cds-color-grey-100))] cursor-pointer"
         >
           #{t}
         </span>
