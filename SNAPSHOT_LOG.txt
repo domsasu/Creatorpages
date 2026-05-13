@@ -119,3 +119,16 @@ Hashtag chips switched to grey; purple reserved for Editor's pick. (9)
 "Because" line honest — uses real follow overlap or falls back to factual
 "Trending in #X". Plus scroll-snap on Shorts + prefers-reduced-motion CSS.
 Baseline before: d774779.
+
+---
+2026-05-08  dba91be  snapshot: cohort directory + cohort detail pages
+Summary: New cohort flow mirroring Creators. (1) constants/cohortContent.ts
+builds mock leaderboard (8 members) + activity feed (5 posts) + new
+members (3 joiners) per cohort, deterministic from cohort id. (2)
+CohortsDirectory: Active right now carousel + Your cohorts grid +
+Discover grid. (3) CohortProfile: hero + stats strip (anchor pattern) +
+weekly leaderboard + recent activity + new members + live event +
+cross-links to other joined cohorts. New view 'cohort-detail' in App;
+CommunityHub.cohorts sub-tab is no longer a placeholder. Reused
+FEED_COHORT_META (11 cohorts) + JOINED/JOINABLE id sets. Baseline before:
+3f93100.
