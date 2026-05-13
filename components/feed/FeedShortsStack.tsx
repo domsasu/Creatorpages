@@ -301,37 +301,91 @@ export const FeedShortsStack: React.FC<FeedShortsStackProps> = ({
   }
 
   return (
-    <div className="flex flex-col items-center gap-6 pb-12">
-      {videoItems.map((item, i) => {
-        let previewSrc: string | undefined;
-        if (dataScienceActive && videoOrdinal < FEED_DATA_SCIENCE_PREVIEW_VIDEOS.length) {
-          previewSrc = FEED_DATA_SCIENCE_PREVIEW_VIDEOS[videoOrdinal];
-        }
-        videoOrdinal += 1;
+    /* Issue 3 (Shorts loneliness on desktop): two-column layout — the
+       Shorts stack on the left (with scroll-snap-y mandatory for Issue 11)
+       and an "Up next" sidebar on the right at lg+ widths. Uses the
+       negative space for navigation; on mobile the sidebar wraps below. */
+    <div className="grid grid-cols-1 lg:grid-cols-[1fr,260px] gap-6">
+      {/* Main stack */}
+      <div className="flex flex-col items-center gap-6 pb-12 snap-y snap-mandatory">
+        {videoItems.map((item, i) => {
+          let previewSrc: string | undefined;
+          if (dataScienceActive && videoOrdinal < FEED_DATA_SCIENCE_PREVIEW_VIDEOS.length) {
+            previewSrc = FEED_DATA_SCIENCE_PREVIEW_VIDEOS[videoOrdinal];
+          }
+          videoOrdinal += 1;
 
-        const clipSrc = previewSrc ?? `shorts::${item.title}`;
-        const clipId = feedClipStableId ? feedClipStableId(item, clipSrc) : '';
-        const liked = isClipSaved && clipId ? isClipSaved(clipId) : false;
-        const bookmarked = isClipBookmarked && clipId ? isClipBookmarked(clipId) : false;
-        const followed =
-          isCreatorFollowed && item.clipCreatorName ? isCreatorFollowed(item.clipCreatorName) : false;
+          const clipSrc = previewSrc ?? `shorts::${item.title}`;
+          const clipId = feedClipStableId ? feedClipStableId(item, clipSrc) : '';
+          const liked = isClipSaved && clipId ? isClipSaved(clipId) : false;
+          const bookmarked = isClipBookmarked && clipId ? isClipBookmarked(clipId) : false;
+          const followed =
+            isCreatorFollowed && item.clipCreatorName ? isCreatorFollowed(item.clipCreatorName) : false;
 
-        return (
-          <ShortTile
-            key={`short-${i}-${item.title}`}
-            item={item}
-            videoSrc={previewSrc}
-            isLiked={liked}
-            isBookmarked={bookmarked}
-            isCreatorFollowed={followed}
-            onToggleLike={() => onToggleSave?.(item, clipSrc)}
-            onToggleBookmark={() => onToggleBookmark?.(item, clipSrc)}
-            onShare={() => onShareItem?.(item, clipSrc)}
-            onCreatorClick={() => item.clipCreatorName && onCreatorClick?.(item.clipCreatorName)}
-            onToggleFollow={() => item.clipCreatorName && onToggleFollow?.(item.clipCreatorName)}
-          />
-        );
-      })}
+          return (
+            <div key={`short-${i}-${item.title}`} className="snap-start w-full flex justify-center">
+              <ShortTile
+                item={item}
+                videoSrc={previewSrc}
+                isLiked={liked}
+                isBookmarked={bookmarked}
+                isCreatorFollowed={followed}
+                onToggleLike={() => onToggleSave?.(item, clipSrc)}
+                onToggleBookmark={() => onToggleBookmark?.(item, clipSrc)}
+                onShare={() => onShareItem?.(item, clipSrc)}
+                onCreatorClick={() => item.clipCreatorName && onCreatorClick?.(item.clipCreatorName)}
+                onToggleFollow={() => item.clipCreatorName && onToggleFollow?.(item.clipCreatorName)}
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Up next sidebar — visible on lg+ screens. Lists the next 6 clips
+          as compact thumbnail rows so desktop users can navigate the feed
+          while staying in Shorts mode. */}
+      <aside className="hidden lg:block sticky top-4 self-start">
+        <h3 className="cds-subtitle-sm text-[var(--cds-color-grey-975)] mb-3">Up next</h3>
+        <ul className="flex flex-col gap-2">
+          {videoItems.slice(0, 6).map((item, i) => {
+            const tint = FALLBACK_TINTS[stableHash(item.title) % FALLBACK_TINTS.length];
+            return (
+              <li
+                key={`upnext-${i}-${item.title}`}
+                className="flex items-center gap-2 rounded-[var(--cds-border-radius-100)] p-2 hover:bg-[var(--cds-color-grey-50)] cursor-pointer"
+                title={item.title}
+              >
+                <div
+                  className="shrink-0 w-12 h-16 rounded-[var(--cds-border-radius-50)] overflow-hidden flex items-center justify-center"
+                  style={{ background: `linear-gradient(135deg, ${tint[0]} 0%, ${tint[1]} 100%)` }}
+                >
+                  {item.thumbnailUrl ? (
+                    <img
+                      src={item.thumbnailUrl}
+                      alt=""
+                      className="h-full w-full object-cover opacity-80"
+                    />
+                  ) : (
+                    <span
+                      className="material-symbols-rounded text-white"
+                      style={{ fontSize: '20px', fontVariationSettings: "'FILL' 1" }}
+                      aria-hidden
+                    >
+                      play_arrow
+                    </span>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="cds-body-tertiary text-[var(--cds-color-grey-975)] line-clamp-2">{item.title}</p>
+                  {item.clipCreatorName ? (
+                    <p className="cds-body-tertiary text-[var(--cds-color-grey-600)] truncate">{item.clipCreatorName}</p>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </aside>
     </div>
   );
 };

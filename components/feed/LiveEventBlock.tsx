@@ -9,6 +9,11 @@ export interface LiveEvent {
   durationMin: number;
   blurb: string;
   rsvpCount: number;
+  /** Membership-tier gate. When set, the event is exclusive to that tier
+   * (TBD on Diamond / Gold / etc. leaderboard tiering). Currently the only
+   * supported value is `'diamond'`; render a disclosure pill and pulse the
+   * Save-my-seat CTA differently. */
+  exclusive?: 'diamond';
 }
 
 export const SAMPLE_LIVE_EVENTS: LiveEvent[] = [
@@ -41,6 +46,17 @@ export const SAMPLE_LIVE_EVENTS: LiveEvent[] = [
     durationMin: 45,
     blurb: 'Three Google Data Analytics grads share what worked, what didn\'t, and what they\'d do differently.',
     rsvpCount: 2104,
+  },
+  {
+    id: 'live-2026-stanford-deepdive',
+    kind: 'speaker',
+    title: 'Stanford deep-dive: ML research patterns that scaled',
+    host: 'Stanford',
+    startsAt: '2026-05-29T16:00:00Z',
+    durationMin: 75,
+    blurb: 'Exclusive cohort session for top-tier members. Pre-submitted questions, intimate format.',
+    rsvpCount: 312,
+    exclusive: 'diamond',
   },
 ];
 
@@ -78,39 +94,57 @@ interface LiveEventBlockProps {
  */
 export const LiveEventBlock: React.FC<LiveEventBlockProps> = ({ event, onRSVP, onCreatorClick }) => {
   const { dateLabel, timeLabel, daysAway } = formatEventDate(event.startsAt);
-  const tint = KIND_TINT[event.kind];
   const whenLabel = daysAway > 0 ? `${daysAway}d away` : daysAway === 0 ? 'Today' : 'Past';
+  const isDiamond = event.exclusive === 'diamond';
   return (
-    /* Slimmer fireside / live-event block — was a hero-sized banner with
-       a dot pattern, big two-line title, blurb, meta line, and stacked
-       primary + secondary CTAs (≈ 200px tall). Tightened to a single-row
-       compact card (~88px tall) with a LIVE pill + date | title + host
-       | RSVP button. Decorative dot pattern dropped. Blurb + "X attending
-       · Y min" meta line removed — context lives on the event detail
-       page, not the inline banner. */
-    <article className={`relative overflow-hidden rounded-[var(--cds-border-radius-200)] ${tint} text-white shadow-[var(--cds-elevation-level1)]`}>
+    /* Slim live-event block.
+       Issue #5 of the second critique: switched from full brand-saturated
+       background (bg-purple-950 / bg-blue-700 / bg-pink-700) to a light
+       tinted treatment (bg-blue-25 with grey-975 text). The block stays
+       attention-grabbing because of the LIVE pill and the colored CTA, but
+       no longer outshouts the surrounding hero on the creator profile.
+       Diamond-exclusive variant adds an aqua "Diamond exclusive" pill in
+       the date-line + an aqua-tinted bg overlay. */
+    <article
+      className={`relative overflow-hidden rounded-[var(--cds-border-radius-200)] border ${
+        isDiamond
+          ? 'bg-[var(--cds-color-aqua-25,var(--cds-color-blue-25))] border-[var(--cds-color-aqua-300,var(--cds-color-blue-100))]'
+          : 'bg-[var(--cds-color-blue-25)] border-[var(--cds-color-blue-100,var(--cds-color-grey-100))]'
+      }`}
+    >
       <div className="relative px-4 py-3 flex items-center gap-3 flex-wrap md:flex-nowrap">
         {/* Date/time block */}
-        <div className="shrink-0 inline-flex items-center gap-2">
-          <span className="inline-flex items-center px-1.5 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] bg-white/20 text-white tracking-wide">
+        <div className="shrink-0 inline-flex items-center gap-2 flex-wrap">
+          <span className="inline-flex items-center px-1.5 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] bg-[var(--cds-color-red-700)] text-white tracking-wide">
             LIVE
           </span>
-          <span className="cds-subtitle-sm text-white">{dateLabel}</span>
-          <span className="cds-body-tertiary text-white/80">{timeLabel}</span>
-          <span className="cds-body-tertiary text-white/70">· {whenLabel}</span>
+          {isDiamond ? (
+            <span
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] bg-[var(--cds-color-aqua-700,var(--cds-color-blue-800))] text-white tracking-wide"
+              title="This event is exclusive to Diamond-tier members."
+            >
+              <span className="material-symbols-rounded" style={{ fontSize: '12px', fontVariationSettings: "'FILL' 1" }} aria-hidden>
+                diamond
+              </span>
+              Diamond exclusive
+            </span>
+          ) : null}
+          <span className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{dateLabel}</span>
+          <span className="cds-body-tertiary text-[var(--cds-color-grey-700)]">{timeLabel}</span>
+          <span className="cds-body-tertiary text-[var(--cds-color-grey-600)]">· {whenLabel}</span>
         </div>
 
         {/* Title + host */}
         <div className="min-w-0 flex-1">
-          <p className="cds-subtitle-sm text-white truncate">
+          <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)] truncate">
             {event.title}
-            <span className="text-white/80 font-normal">
+            <span className="text-[var(--cds-color-grey-700)] font-normal">
               {' · with '}
               {onCreatorClick ? (
                 <button
                   type="button"
                   onClick={() => onCreatorClick(event.host)}
-                  className="hover:underline"
+                  className="hover:underline text-[var(--cds-color-blue-700)]"
                 >
                   {event.host}
                 </button>
@@ -121,13 +155,19 @@ export const LiveEventBlock: React.FC<LiveEventBlockProps> = ({ event, onRSVP, o
           </p>
         </div>
 
-        {/* RSVP */}
+        {/* RSVP — primary blue button (or aqua for diamond) so the CTA reads
+            as the action even after the bg toned down. */}
         <button
           type="button"
           onClick={onRSVP}
-          className="shrink-0 cds-action-secondary text-[var(--cds-color-grey-975)] bg-white hover:bg-[var(--cds-color-blue-25)] rounded-[var(--cds-border-radius-100)] px-3 py-1.5"
+          className={`shrink-0 cds-action-secondary text-white rounded-[var(--cds-border-radius-100)] px-3 py-1.5 transition-colors ${
+            isDiamond
+              ? 'bg-[var(--cds-color-aqua-700,var(--cds-color-blue-800))] hover:bg-[var(--cds-color-aqua-800,var(--cds-color-blue-900))]'
+              : 'bg-[var(--cds-color-blue-700)] hover:bg-[var(--cds-color-blue-800)]'
+          }`}
+          title={isDiamond ? 'Diamond-tier members can save their seat for this event.' : undefined}
         >
-          Save my seat
+          {isDiamond ? 'Save my seat — Diamond' : 'Save my seat'}
         </button>
       </div>
     </article>

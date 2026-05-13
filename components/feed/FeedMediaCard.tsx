@@ -471,7 +471,7 @@ export const FeedMediaCard: React.FC<FeedMediaCardProps> = ({
           {mergedEntityHashtags.slice(0, 4).map((tag) => (
             <span
               key={tag}
-              className="inline-flex items-center rounded-[var(--cds-border-radius-400)] px-2 py-0.5 cds-body-tertiary bg-[var(--cds-color-purple-25,var(--cds-color-grey-50))] text-[var(--cds-color-purple-700,var(--cds-color-grey-700))] hover:bg-[var(--cds-color-purple-50,var(--cds-color-grey-100))] cursor-pointer"
+              className="inline-flex items-center rounded-[var(--cds-border-radius-400)] px-2 py-0.5 cds-body-tertiary bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] hover:bg-[var(--cds-color-grey-100)] hover:text-[var(--cds-color-blue-700)] cursor-pointer"
             >
               #{tag}
             </span>

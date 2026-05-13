@@ -299,7 +299,7 @@ const ContentCard: React.FC<{ item: FeedPlaceholderItem; onClick?: () => void }>
                     isTrending
                       ? 'bg-[var(--cds-color-green-25,var(--cds-color-grey-50))] text-[var(--cds-color-green-700)]'
                       : isHashtag
-                      ? 'bg-[var(--cds-color-purple-25,var(--cds-color-grey-50))] text-[var(--cds-color-purple-700,var(--cds-color-grey-700))]'
+                      ? 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)]'
                       : 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)]'
                   }`}
                 >
@@ -442,7 +442,11 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
                 {findDirectoryEntry(partnerName)?.kind === 'people' ? 'Creator' : 'Partner'}
               </p>
               <h1 className="cds-title-lg text-[var(--cds-color-grey-975)] mb-2">{partnerName}</h1>
-              <p className="cds-body-primary text-[var(--cds-color-grey-900)] max-w-2xl mb-4">
+              {/* Issue 2: editorial bio is the one place the creator's voice
+                  shows up; it should not be the smallest text in the hero.
+                  Bumped to subtitle-lg (20px) so it carries weight against
+                  the title + Follow + social icons. */}
+              <p className="cds-subtitle-lg text-[var(--cds-color-grey-900)] max-w-2xl mb-4 font-normal">
                 {editorialBio}
               </p>
               {/* Quick action row: Follow + social icon links */}
@@ -489,24 +493,41 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
       </section>
 
       <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-10">
-        {/* By the numbers — decision-shaping stats land immediately after the
-            hero so learners can size up the creator before scrolling. Item 2C
-            originally placed this near the bottom; moved up for triage value. */}
+        {/* Issue 1: Stats strip now has a lead-stat anchor + 3 follow-ups
+            instead of 4 equal-weight tiles. The lead carries the
+            trust-shaping rating (cds-title-md = 36px); the 3 followers are
+            small inline blocks. One stat to anchor the eye, three to flesh
+            out — no more "wall of equal facts". */}
         <section className="mb-10">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {buildProfileStats(partnerName).map((stat) => (
-              <div
-                key={stat.label}
-                className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4"
-              >
-                <p className="cds-title-xs text-[var(--cds-color-grey-975)] mb-1">{stat.value}</p>
-                <p className="cds-body-tertiary text-[var(--cds-color-grey-700)]">{stat.label}</p>
-                {stat.sub ? (
-                  <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{stat.sub}</p>
-                ) : null}
+          {(() => {
+            const stats = buildProfileStats(partnerName);
+            const lead = stats[0]; // avg rating — the trust-shaping fact
+            const followups = stats.slice(1);
+            return (
+              <div className="grid grid-cols-1 md:grid-cols-[auto,1fr] gap-4 items-stretch">
+                {/* Lead stat tile — large, anchors the section */}
+                <div className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-5 md:min-w-[220px]">
+                  <p className="cds-title-md text-[var(--cds-color-grey-975)] mb-1">{lead.value}</p>
+                  <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{lead.label}</p>
+                  {lead.sub ? (
+                    <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{lead.sub}</p>
+                  ) : null}
+                </div>
+                {/* Follow-up tiles — smaller, in a 3-column row */}
+                <div className="grid grid-cols-3 gap-3">
+                  {followups.map((stat) => (
+                    <div
+                      key={stat.label}
+                      className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4"
+                    >
+                      <p className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-1">{stat.value}</p>
+                      <p className="cds-body-tertiary text-[var(--cds-color-grey-700)]">{stat.label}</p>
+                    </div>
+                  ))}
+                </div>
               </div>
-            ))}
-          </div>
+            );
+          })()}
         </section>
 
         {/* Live event — promoted near the top so the time-sensitive RSVP/'Save my seat'

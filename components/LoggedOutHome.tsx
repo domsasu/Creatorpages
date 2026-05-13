@@ -523,7 +523,7 @@ const TopVoicesTease: React.FC<{ voices: TopVoiceTease[]; onJoin: () => void }> 
             {/* Tags */}
             <div className="flex flex-wrap gap-1.5">
               {featured.tags.map((t) => (
-                <span key={t} className="px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-400)] bg-[var(--cds-color-purple-25,var(--cds-color-grey-50))] text-[var(--cds-color-purple-700,var(--cds-color-grey-700))]">
+                <span key={t} className="px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-400)] bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)]">
                   {t}
                 </span>
               ))}
@@ -602,7 +602,7 @@ const TopVoicesTease: React.FC<{ voices: TopVoiceTease[]; onJoin: () => void }> 
                   </span>
                 ))}
                 {v.tags.slice(0, 1).map((t) => (
-                  <span key={t} className="px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-400)] bg-[var(--cds-color-purple-25,var(--cds-color-grey-50))] text-[var(--cds-color-purple-700,var(--cds-color-grey-700))]">
+                  <span key={t} className="px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-400)] bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)]">
                     {t}
                   </span>
                 ))}
@@ -712,7 +712,7 @@ const VideoTeaseCard: React.FC<{ item: FeedTeaseItem; onJoin: () => void }> = ({
                     isTrending
                       ? 'bg-[var(--cds-color-green-25,var(--cds-color-grey-50))] text-[var(--cds-color-green-700)]'
                       : isHashtag
-                        ? 'bg-[var(--cds-color-purple-25,var(--cds-color-grey-50))] text-[var(--cds-color-purple-700,var(--cds-color-grey-700))]'
+                        ? 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)]'
                         : 'bg-[var(--cds-color-blue-25)] text-[var(--cds-color-blue-700)]'
                   }`}
                 >

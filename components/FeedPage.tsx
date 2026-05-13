@@ -198,13 +198,31 @@ export const FeedPage: React.FC<FeedPageProps> = ({
       if (n >= 1_000) return `${Math.round(n / 1_000)}K`;
       return `${n}`;
     };
-    const buildBecause = (groups: string[], topics: string[]): string => {
-      const g = groups[0]?.toLowerCase() ?? '';
-      if (g.includes('career')) return 'Because you’re exploring career changes';
-      if (g.includes('ai')) return 'Because you follow AI creators';
-      if (g.includes('coursera')) return 'Because you’re on Coursera';
-      const t = topics[0] ?? 'your interests';
-      return `Because you’re exploring ${t}`;
+    /** Issue 9: honest reasoning lines instead of fabricated personalization.
+     * Genuine signal only — uses the actual creators the user follows + the
+     * suggested creator's topic overlap. When no genuine signal exists,
+     * returns a *factual* line ("Trending in #X") rather than fake
+     * personalization. */
+    const buildBecause = (suggestedName: string, groups: string[], topics: string[]): string => {
+      // 1. Real signal: do we follow another creator who shares topics/groups?
+      //    DIRECTORY has the followed user's data; pick the first match.
+      const followedOverlap = DIRECTORY.find(
+        (e) =>
+          e.name !== suggestedName &&
+          isCreatorFollowed(e.name) &&
+          e.topics.some((t) => topics.includes(t))
+      );
+      if (followedOverlap) {
+        return `Because you follow ${followedOverlap.name}`;
+      }
+      // 2. Factual fallback: trending in their main group.
+      const primaryGroup = groups[0];
+      if (primaryGroup) {
+        return `Trending in #${primaryGroup.replace(/[^A-Za-z0-9]+/g, '')}`;
+      }
+      // 3. Last resort: factual, no fake "you".
+      const t = topics[0];
+      return t ? `Popular in ${t}` : 'New on Coursera';
     };
     return DIRECTORY
       .filter((e) => !isCreatorFollowed(e.name))
@@ -225,7 +243,7 @@ export const FeedPage: React.FC<FeedPageProps> = ({
           onToggle: () => toggleCreatorFollow(e.name),
           onOpen: () => onCreatorClick?.(e.name),
           sampleItem: { title, type: 'video' as const, meta },
-          becauseReason: buildBecause(e.groups, e.topics),
+          becauseReason: buildBecause(e.name, e.groups, e.topics),
         };
       });
   }, [isCreatorFollowed, toggleCreatorFollow, onCreatorClick]);

@@ -405,7 +405,7 @@ const CreatorDiscoveryCard: React.FC<{
             </span>
           ) : null}
           {entry.tags.slice(0, 2).map((t) => (
-            <span key={t} className="px-1.5 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-400)] bg-[var(--cds-color-purple-25,var(--cds-color-grey-50))] text-[var(--cds-color-purple-700,var(--cds-color-grey-700))]">
+            <span key={t} className="px-1.5 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-400)] bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)]">
               #{t}
             </span>
           ))}
@@ -759,8 +759,10 @@ export const Home: React.FC<HomeProps> = ({
             style={{ backgroundImage: `url("${courseData.theme === 'yellow' ? '/course2/Yellow BG.png' : '/BG image C.png'}")` }}
           />
           <div className="relative z-10 max-w-[1440px] mx-auto px-6 py-8 space-y-6">
-            {/* Greeting */}
-            <h1 className="cds-title-md text-[var(--cds-color-grey-975)]">Hi Priya!</h1>
+            {/* Issue 7: "Hi Priya!" greeting removed — was a filler h1 with
+                hardcoded text. The hero IS the greeting; the splash video +
+                the right-rail "Continue your course" card already establish
+                personal context. */}
 
             {/* Top hero — V1 (splashyHeroVideo on): FeedHero left + Continue
                 /Goals/Streak stacked to its right. The 3 cards used to sit
@@ -772,49 +774,84 @@ export const Home: React.FC<HomeProps> = ({
                 <div className="lg:col-span-2">
                   <FeedHero onCourseClick={onNavigateToCourseXDP} />
                 </div>
+                {/* Issue 4: All three right-rail cards share the same internal
+                    grid now — small icon + uppercase eyebrow + headline +
+                    meta — so the column reads as "your daily anchor" instead
+                    of three different products. */}
                 <div className="flex flex-col gap-3">
+                  {/* Continue your course */}
                   <button
                     type="button"
                     onClick={onResume}
-                    className="bg-[var(--cds-color-white)] rounded-[var(--cds-border-radius-200)] p-4 text-left hover:shadow-[var(--cds-elevation-level2)] transition-shadow flex items-center gap-3"
+                    className="bg-[var(--cds-color-white)] rounded-[var(--cds-border-radius-200)] p-4 text-left hover:shadow-[var(--cds-elevation-level2)] transition-shadow flex items-start gap-3"
                   >
                     <div className="shrink-0 flex h-10 w-10 items-center justify-center rounded-[var(--cds-border-radius-100)] bg-[var(--cds-color-blue-25)] text-[var(--cds-color-blue-700)]">
                       <span className="material-symbols-rounded" style={{ fontSize: '22px' }}>play_circle</span>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="cds-body-tertiary uppercase tracking-wide text-[var(--cds-color-blue-800)] mb-0.5">Continue your course</p>
-                      <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)] truncate">{courseData.title}</p>
-                      <p className="cds-body-tertiary text-[var(--cds-color-grey-700)]">{displayedPercentage}% complete</p>
+                      <p className="cds-body-tertiary uppercase tracking-wide text-[var(--cds-color-grey-600)] mb-0.5">Continue your course</p>
+                      <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)] truncate mb-1">{courseData.title}</p>
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 h-1.5 rounded-full bg-[var(--cds-color-grey-100)] overflow-hidden">
+                          <div
+                            className="h-full bg-[var(--cds-color-blue-700)]"
+                            style={{ width: `${displayedPercentage}%` }}
+                          />
+                        </div>
+                        <p className="cds-body-tertiary text-[var(--cds-color-grey-700)] tabular-nums shrink-0">{displayedPercentage}%</p>
+                      </div>
                     </div>
                   </button>
-                  <div className="bg-[var(--cds-color-white)] rounded-[var(--cds-border-radius-200)] p-4">
-                    <h3 className="cds-subtitle-sm text-[var(--cds-color-grey-975)] mb-2">Today&apos;s goals</h3>
-                    <div className="flex flex-col">
-                      <div className="flex items-center gap-2 py-1">
-                        <Icons.TodoStarDone className="w-6 h-6 shrink-0" />
-                        <p className="cds-body-secondary text-[var(--cds-color-grey-600)]">Gain 12XP for completing learning items</p>
-                      </div>
-                      <div className="flex items-center gap-2 py-1">
-                        <Icons.TodoStarUndone className="w-6 h-6 shrink-0" />
-                        <p className="cds-body-secondary text-[var(--cds-color-grey-600)]">Unlock daily goal stats on <span className="underline">My Learning</span></p>
+
+                  {/* Today's goals — Issue 4: same internal grid as Continue (icon + eyebrow + headline + meta) */}
+                  <div className="bg-[var(--cds-color-white)] rounded-[var(--cds-border-radius-200)] p-4 flex items-start gap-3">
+                    <div className="shrink-0 flex h-10 w-10 items-center justify-center rounded-[var(--cds-border-radius-100)] bg-[var(--cds-color-purple-25)] text-[var(--cds-color-purple-700)]">
+                      <span className="material-symbols-rounded" style={{ fontSize: '22px', fontVariationSettings: "'FILL' 1" }}>flag</span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="cds-body-tertiary uppercase tracking-wide text-[var(--cds-color-grey-600)] mb-0.5">Today's goals</p>
+                      <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)] mb-1">12 XP to next badge</p>
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 h-1.5 rounded-full bg-[var(--cds-color-grey-100)] overflow-hidden">
+                          <div className="h-full bg-[var(--cds-color-purple-700)]" style={{ width: '40%' }} />
+                        </div>
+                        <p className="cds-body-tertiary text-[var(--cds-color-grey-700)] tabular-nums shrink-0">2 / 5</p>
                       </div>
                     </div>
                   </div>
-                  <div className="bg-[var(--cds-color-white)] rounded-[var(--cds-border-radius-200)] p-4">
-                    <h3 className="cds-subtitle-sm text-[var(--cds-color-grey-975)] mb-2">1 week streak</h3>
-                    <div className="flex gap-1.5 mb-1">
-                      {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((day, i) => {
-                        const status: 'checked' | 'today' | 'future' = i === 4 ? 'today' : i < 4 ? 'checked' : 'future';
-                        return (
-                          <div key={day} className={`w-7 h-7 rounded-[var(--cds-border-radius-100)] flex items-center justify-center border ${status === 'checked' ? 'bg-[var(--cds-color-purple-25)] border-[var(--cds-color-purple-200)]' : 'bg-[var(--cds-color-white)] border-[var(--cds-color-grey-100)]'}`}>
-                            {status === 'checked'
-                              ? <span className="material-symbols-rounded text-[var(--cds-color-purple-700)]" style={{ fontSize: '18px' }}>done</span>
-                              : <span className={`cds-body-tertiary ${status === 'today' ? 'text-[var(--cds-color-grey-975)]' : 'text-[var(--cds-color-grey-600)]'}`}>{day}</span>}
-                          </div>
-                        );
-                      })}
+
+                  {/* 1 week streak — Issue 4: same internal grid; day cells are a meta accessory below the headline */}
+                  <div className="bg-[var(--cds-color-white)] rounded-[var(--cds-border-radius-200)] p-4 flex items-start gap-3">
+                    <div className="shrink-0 flex h-10 w-10 items-center justify-center rounded-[var(--cds-border-radius-100)] bg-[var(--cds-color-yellow-50)] text-[var(--cds-color-yellow-700)]">
+                      <span className="material-symbols-rounded" style={{ fontSize: '22px', fontVariationSettings: "'FILL' 1" }}>local_fire_department</span>
                     </div>
-                    <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{streakHoursCompletedToday} hr today · 6.5h learned total</p>
+                    <div className="flex-1 min-w-0">
+                      <p className="cds-body-tertiary uppercase tracking-wide text-[var(--cds-color-grey-600)] mb-0.5">Streak</p>
+                      <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)] mb-1.5">4 days · keep it alive</p>
+                      <div className="flex gap-1">
+                        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, i) => {
+                          const status: 'checked' | 'today' | 'future' = i === 4 ? 'today' : i < 4 ? 'checked' : 'future';
+                          return (
+                            <div
+                              key={`${day}-${i}`}
+                              className={`w-5 h-5 rounded-[var(--cds-border-radius-50)] flex items-center justify-center ${
+                                status === 'checked'
+                                  ? 'bg-[var(--cds-color-yellow-50)] text-[var(--cds-color-yellow-700)]'
+                                  : status === 'today'
+                                  ? 'bg-[var(--cds-color-grey-975)] text-white'
+                                  : 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-600)]'
+                              }`}
+                            >
+                              {status === 'checked' ? (
+                                <span className="material-symbols-rounded" style={{ fontSize: '14px', fontVariationSettings: "'FILL' 1" }} aria-hidden>check</span>
+                              ) : (
+                                <span className="cds-body-tertiary">{day}</span>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -877,11 +914,23 @@ export const Home: React.FC<HomeProps> = ({
               </>
             )}
 
-            {/* Fireside / Live event banner */}
-            <LiveEventBlock
-              event={SAMPLE_LIVE_EVENTS[0]}
-              onCreatorClick={onNavigateToCreator}
-            />
+            {/* Live events carousel — was a single LiveEventBlock; now a
+                horizontal swipe across upcoming events so users can see
+                multiple at once, including a Diamond-exclusive entry. The
+                inner LiveEventBlock handles its own Diamond visual. */}
+            <section>
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="cds-subtitle-md text-[var(--cds-color-grey-975)]">Live this week</h3>
+                <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{SAMPLE_LIVE_EVENTS.length} upcoming</p>
+              </div>
+              <div className="flex gap-3 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden snap-x snap-mandatory">
+                {SAMPLE_LIVE_EVENTS.map((event) => (
+                  <div key={event.id} className="shrink-0 w-full md:w-[560px] snap-start">
+                    <LiveEventBlock event={event} onCreatorClick={onNavigateToCreator} />
+                  </div>
+                ))}
+              </div>
+            </section>
 
             {/* (Item 1: the mid-page "Submit a Q" card was consolidated into the
                 single end-of-MiniFeed AskEndOfFeedCard above.) */}

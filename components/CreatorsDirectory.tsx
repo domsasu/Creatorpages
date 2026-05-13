@@ -363,6 +363,92 @@ const DirectoryCardPolished: React.FC<{
   );
 };
 
+/**
+ * Issue 6: Featured carousel card.
+ * The same DirectoryCardPolished at a narrower width felt like a cropped
+ * grid card, not a curated "magazine cover" worthy of carousel placement.
+ * DirectoryCardFeatured is media-forward: taller brand cover, full
+ * editorial bio (clamp-3), and a more confident layout. Used by the
+ * Editor's picks + Trending carousels; the grid below keeps the compact
+ * DirectoryCardPolished.
+ */
+const DirectoryCardFeatured: React.FC<{
+  entry: DirectoryEntry;
+  isFollowed: boolean;
+  onOpen: () => void;
+  onToggleFollow: () => void;
+}> = ({ entry, isFollowed, onOpen, onToggleFollow }) => {
+  const brand = entry.brand;
+  return (
+    <article className="group relative rounded-[var(--cds-border-radius-200)] bg-[var(--cds-color-white)] border border-[var(--cds-color-grey-100)] overflow-hidden hover:shadow-[var(--cds-elevation-level2)] transition-shadow h-full flex flex-col">
+      {/* Taller brand cover — a real magazine-cover feel for the featured slot. */}
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`Open ${entry.name}`}
+        className="block w-full text-left"
+      >
+        <div
+          className="relative h-24"
+          style={{
+            background: `linear-gradient(135deg, ${brand}38 0%, ${brand}18 60%, ${brand}05 100%)`,
+          }}
+          aria-hidden
+        >
+          {/* Subtle dot pattern overlay so the cover doesn't look flat. */}
+          <div
+            className="absolute inset-0 opacity-[0.15] mix-blend-multiply pointer-events-none"
+            style={{
+              backgroundImage:
+                'radial-gradient(circle at 25% 50%, rgba(0,0,0,0.4) 1px, transparent 1px), radial-gradient(circle at 75% 30%, rgba(0,0,0,0.3) 1px, transparent 1px)',
+              backgroundSize: '28px 28px, 20px 20px',
+            }}
+          />
+        </div>
+      </button>
+
+      <div className="px-4 pb-4 -mt-8 flex flex-col flex-1">
+        <button
+          type="button"
+          onClick={onOpen}
+          className="block text-left w-full"
+          aria-label={`Open ${entry.name}`}
+        >
+          <div className="flex items-end justify-between gap-2">
+            <LogoMark entry={entry} size="lg" />
+            <div className="shrink-0 text-right pb-1">
+              <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{formatCount(entry.followerCount)}</p>
+              <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">followers</p>
+            </div>
+          </div>
+          <div className="mt-3 flex items-center gap-1.5 flex-wrap">
+            <span className="cds-subtitle-md text-[var(--cds-color-grey-975)] truncate">{entry.name}</span>
+            {entry.topVoice ? (
+              <EditorsPickBadge />
+            ) : entry.trending ? (
+              <TrendingBadge />
+            ) : null}
+          </div>
+        </button>
+
+        {/* Full editorial bio (clamp-3) — the carousel is a "convince me to
+            follow" surface, so it earns more bio space than the grid. */}
+        <p className="cds-body-secondary text-[var(--cds-color-grey-900)] line-clamp-3 mt-2 mb-4 flex-1">
+          {entry.editorialBio ?? entry.blurb}
+        </p>
+
+        <FollowButton
+          isFollowed={isFollowed}
+          onClick={onToggleFollow}
+          size="md"
+          fullWidth
+          ariaLabel={`${isFollowed ? 'Unfollow' : 'Follow'} ${entry.name}`}
+        />
+      </div>
+    </article>
+  );
+};
+
 const DirectoryCard: React.FC<{
   entry: DirectoryEntry;
   isFollowed: boolean;
@@ -629,22 +715,13 @@ export const CreatorsDirectory: React.FC<CreatorsDirectoryProps> = ({
                 </div>
                 <div className="flex gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {editorsPicks.map((e) => (
-                    <div key={e.name} className="shrink-0 w-[280px]">
-                      {polishedCardsOn ? (
-                        <DirectoryCardPolished
-                          entry={e}
-                          isFollowed={isFollowed(e.name)}
-                          onOpen={() => onOpenCreator(e.name)}
-                          onToggleFollow={() => handleFollowToggle(e.name)}
-                        />
-                      ) : (
-                        <DirectoryCard
-                          entry={e}
-                          isFollowed={isFollowed(e.name)}
-                          onOpen={() => onOpenCreator(e.name)}
-                          onToggleFollow={() => handleFollowToggle(e.name)}
-                        />
-                      )}
+                    <div key={e.name} className="shrink-0 w-[300px]">
+                      <DirectoryCardFeatured
+                        entry={e}
+                        isFollowed={isFollowed(e.name)}
+                        onOpen={() => onOpenCreator(e.name)}
+                        onToggleFollow={() => handleFollowToggle(e.name)}
+                      />
                     </div>
                   ))}
                 </div>
@@ -661,22 +738,13 @@ export const CreatorsDirectory: React.FC<CreatorsDirectoryProps> = ({
                 </div>
                 <div className="flex gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {trending.map((e) => (
-                    <div key={e.name} className="shrink-0 w-[280px]">
-                      {polishedCardsOn ? (
-                        <DirectoryCardPolished
-                          entry={e}
-                          isFollowed={isFollowed(e.name)}
-                          onOpen={() => onOpenCreator(e.name)}
-                          onToggleFollow={() => handleFollowToggle(e.name)}
-                        />
-                      ) : (
-                        <DirectoryCard
-                          entry={e}
-                          isFollowed={isFollowed(e.name)}
-                          onOpen={() => onOpenCreator(e.name)}
-                          onToggleFollow={() => handleFollowToggle(e.name)}
-                        />
-                      )}
+                    <div key={e.name} className="shrink-0 w-[300px]">
+                      <DirectoryCardFeatured
+                        entry={e}
+                        isFollowed={isFollowed(e.name)}
+                        onOpen={() => onOpenCreator(e.name)}
+                        onToggleFollow={() => handleFollowToggle(e.name)}
+                      />
                     </div>
                   ))}
                 </div>
