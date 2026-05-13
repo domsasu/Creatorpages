@@ -27,6 +27,8 @@ import { LoginView } from './components/LoginView';
 import { LoggedOutHome } from './components/LoggedOutHome';
 import { QABoard } from './components/QABoard';
 import { CommunityHub, CommunitySubTab } from './components/community/CommunityHub';
+import { CohortProfile } from './components/community/CohortProfile';
+import type { FeedCohortId } from './constants/feedCohorts';
 import { AskCourseraModal } from './components/community/AskCourseraModal';
 import { useUserAskedQuestions } from './components/feed/userAskedQuestions';
 import { AssessmentStart } from './components/AssessmentStart';
@@ -45,7 +47,7 @@ import {
 } from './skills';
 import { Lesson, CourseData, Status, ContentType } from './types';
 
-type View = 'learning' | 'dashboard' | 'home' | 'feed' | 'feed-saved' | 'assessment' | 'assessment-result' | 'badge-achievement' | 'course-xdp' | 'creator-profile' | 'login' | 'qa-board' | 'role-description' | 'creators' | 'community';
+type View = 'learning' | 'dashboard' | 'home' | 'feed' | 'feed-saved' | 'assessment' | 'assessment-result' | 'badge-achievement' | 'course-xdp' | 'creator-profile' | 'cohort-detail' | 'login' | 'qa-board' | 'role-description' | 'creators' | 'community';
 
 /** User career goal (header, home mini-feed); align with MyLearning / assessment copy when profile exists. */
 const USER_CAREER_GOAL_TITLE = 'Data Analyst';
@@ -83,6 +85,8 @@ const AppContent: React.FC = () => {
   const [activeCourseTitle, setActiveCourseTitle] = useState<string | null>(null);
   const [activeCoursePartner, setActiveCoursePartner] = useState<string | null>(null);
   const [activeCreatorName, setActiveCreatorName] = useState<string | null>(null);
+  /** Active cohort id when on the `cohort-detail` view. */
+  const [activeCohortIdForDetail, setActiveCohortIdForDetail] = useState<string | null>(null);
   const [activeRoleTitle, setActiveRoleTitle] = useState<string>(USER_CAREER_GOAL_TITLE);
   // Where to return to when leaving an XDP / creator profile / RDP (defaults to feed)
   const [linkoutReturnView, setLinkoutReturnView] = useState<View>('feed');
@@ -780,6 +784,17 @@ const AppContent: React.FC = () => {
     [currentView]
   );
 
+  const navigateToCohortDetail = useCallback(
+    (cohortId: string) => {
+      setActiveCohortIdForDetail(cohortId);
+      setLinkoutReturnView((prev) =>
+        currentView === 'cohort-detail' ? prev : currentView
+      );
+      setCurrentView('cohort-detail');
+    },
+    [currentView]
+  );
+
   const navigateBackFromLinkout = useCallback(() => {
     setCurrentView(linkoutReturnView);
   }, [linkoutReturnView]);
@@ -1067,6 +1082,20 @@ const AppContent: React.FC = () => {
             onNavigateToSavedFeed={navigateToFeedSaved}
             onNavigateToCourseXDP={navigateToCourseXDP}
             onOpenCreator={navigateToCreatorProfile}
+            onOpenCohort={navigateToCohortDetail}
+          />
+        )}
+
+        {currentView === 'cohort-detail' && activeCohortIdForDetail && (
+          <CohortProfile
+            cohortId={activeCohortIdForDetail as FeedCohortId}
+            onBack={navigateBackFromLinkout}
+            onOpenCohort={navigateToCohortDetail}
+            onRequireSignIn={
+              loggedOutFlowOn && !isLoggedIn
+                ? (prompt) => requestSignIn({ prompt, postLoginView: 'cohort-detail' })
+                : undefined
+            }
           />
         )}
 

@@ -2,6 +2,8 @@ import React from 'react';
 import { FeedPage } from '../FeedPage';
 import { CreatorsDirectory } from '../CreatorsDirectory';
 import { MyCommunityProfile } from './MyCommunityProfile';
+import { CohortsDirectory } from './CohortsDirectory';
+import type { FeedCohortId } from '../../constants/feedCohorts';
 
 /** The sub-sections that live under the Community top-nav. Activity lives elsewhere
  * (a person's profile, or shared into Feed / a Challenge). Ask Coursera is a global modal,
@@ -26,6 +28,8 @@ export interface CommunityHubProps {
 
   /** Creator profile click-through (used by Creators directory + FeedPage). */
   onOpenCreator: (name: string) => void;
+  /** Cohort profile click-through (used by the Cohorts sub-tab). */
+  onOpenCohort?: (id: FeedCohortId) => void;
 }
 
 export const CommunityHub: React.FC<CommunityHubProps> = ({
@@ -37,6 +41,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
   onNavigateToSavedFeed,
   onNavigateToCourseXDP,
   onOpenCreator,
+  onOpenCohort,
 }) => {
   // Feed sub-tab uses its own internal hero / chrome; the others get a max-width content shell.
   const onFeedTab = activeTab === 'feed';
@@ -71,10 +76,9 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
             </div>
           )}
           {activeTab === 'cohorts' && (
-            <div className="py-12 text-center">
-              <span className="material-symbols-rounded text-[var(--cds-color-grey-400)] mb-3 block" style={{ fontSize: 48 }}>groups</span>
-              <p className="cds-subtitle-md text-[var(--cds-color-grey-700)]">Placeholder</p>
-            </div>
+            <CohortsDirectory
+              onOpenCohort={(id) => onOpenCohort?.(id)}
+            />
           )}
           {activeTab === 'profile' && (
             <MyCommunityProfile
