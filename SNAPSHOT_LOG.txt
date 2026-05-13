@@ -103,3 +103,19 @@ on V1; Continue/Goals/Streak cards stack vertically on the right 1/3.
 (A) Creators directory: added "Editor's picks" + "Trending this week"
 horizontal carousels above the full grid. Carousels hidden when search/
 filter active. Grid relabeled "All creators (N)". Baseline before: 77db4c9.
+
+---
+2026-05-08  3f93100  snapshot: diamond-exclusive + 9 critique items + polish
+Summary: Big batch — (Diamond) Added `exclusive: 'diamond'` field on LiveEvent,
+aqua pill + bg + CTA in LiveEventBlock, marked Stanford event as diamond,
+Home now has a horizontal events carousel showing the diamond entry. (1)
+Stats strip anchored with a large lead stat + 3 follow-ups. (2) Editorial
+bio bumped to cds-subtitle-lg (20px). (3) Shorts "Up next" sidebar on lg+
+widths. (4) Right-rail cards share one internal grid (icon + eyebrow +
+headline + meta). (5) LiveEventBlock toned to blue-25 bg. (6) New
+DirectoryCardFeatured for carousels (taller cover, full bio); compact
+DirectoryCardPolished stays for grid. (7) Dropped Hi Priya greeting. (8)
+Hashtag chips switched to grey; purple reserved for Editor's pick. (9)
+"Because" line honest — uses real follow overlap or falls back to factual
+"Trending in #X". Plus scroll-snap on Shorts + prefers-reduced-motion CSS.
+Baseline before: d774779.
