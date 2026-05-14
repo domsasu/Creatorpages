@@ -99,6 +99,24 @@ html {
   }
 }
 
+/* Creator profile — top strip: one-line detail ticker before fade to next promo */
+@keyframes strip-promo-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.animate-strip-promo-marquee {
+  animation: strip-promo-marquee 20s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-strip-promo-marquee {
+    animation: none;
+  }
+}
+
 body {
   font-family: 'Source Sans 3', 'Source Sans Pro', sans-serif;
   font-size: 1rem;

@@ -29,7 +29,7 @@ import { useFollowedCreators } from './feed/followedCreators';
 const PAGE_SIZE = 6;
 
 /** Clip URL for the n-th video in the mini-feed list (same mapping as full feed mosaic). */
-function getMiniFeedClipSrc(videoOrdinalAmongVideos: number, dataScienceClipLensActive: boolean): string {
+export function getMiniFeedClipSrc(videoOrdinalAmongVideos: number, dataScienceClipLensActive: boolean): string {
   const ds = dataScienceClipLensActive;
   if (ds && videoOrdinalAmongVideos < FEED_DATA_SCIENCE_PREVIEW_VIDEOS.length) {
     return FEED_DATA_SCIENCE_PREVIEW_VIDEOS[videoOrdinalAmongVideos]!;

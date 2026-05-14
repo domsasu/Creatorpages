@@ -31,6 +31,8 @@ export interface FeedClipVideoPreviewProps {
   reelInfoItem?: FeedPlaceholderItem;
   /** When false with `reelInfoItem`, avatar + title only (no caption). Home MiniFeed; Feed tab keeps full copy. */
   reelInfoShowCaption?: boolean;
+  /** When false with `reelInfoItem`, hide #hashtag chips under the caption. */
+  reelInfoShowHashtagTags?: boolean;
   /** V2: when set, the tile renders a "View course" CTA that fires this callback. */
   onCourseClick?: (courseTitle: string, partnerName: string | null) => void;
   /** V2: when set, the creator name in the reel info routes here instead of an external search. */
@@ -57,6 +59,7 @@ export const FeedClipVideoPreview: React.FC<FeedClipVideoPreviewProps> = ({
   onShare,
   reelInfoItem,
   reelInfoShowCaption = true,
+  reelInfoShowHashtagTags = true,
   onCourseClick,
   onCreatorClick,
   followControl,
@@ -147,6 +150,7 @@ export const FeedClipVideoPreview: React.FC<FeedClipVideoPreviewProps> = ({
                 item={reelInfoItem}
                 size="compact"
                 showCaption={reelInfoShowCaption}
+                showHashtagTags={reelInfoShowHashtagTags}
                 onCreatorClick={onCreatorClick}
                 isFollowed={followControl?.isFollowed}
                 onToggleFollow={followControl?.onToggle}

@@ -16,6 +16,8 @@ export interface FeedVideoClipReelInfoProps {
   className?: string;
   /** When false, only avatar + title (no caption / “more”). Home MiniFeed uses false. */
   showCaption?: boolean;
+  /** When false, omit #hashtag chips under the caption. Creator profile video rail uses false. */
+  showHashtagTags?: boolean;
   /** V2: when set, the creator name routes in-app instead of opening the external Coursera search. */
   onCreatorClick?: (partnerName: string) => void;
   /** V2+: whether the viewer follows this creator. Only shown when onCreatorClick is also set. */
@@ -34,6 +36,7 @@ export const FeedVideoClipReelInfo: React.FC<FeedVideoClipReelInfoProps> = ({
   size = 'compact',
   className = '',
   showCaption = true,
+  showHashtagTags = true,
   onCreatorClick,
   isFollowed,
   onToggleFollow,
@@ -199,7 +202,7 @@ export const FeedVideoClipReelInfo: React.FC<FeedVideoClipReelInfoProps> = ({
           )}
         </div>
       ) : null}
-      {hashOnlySocialTags.length > 0 ? (
+      {showHashtagTags && hashOnlySocialTags.length > 0 ? (
         <div className="mt-0.5 flex flex-wrap gap-1">
           {hashOnlySocialTags.map((tag) => (
             <span

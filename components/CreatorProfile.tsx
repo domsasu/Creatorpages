@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icons } from './Icons';
 import { useAuth } from '../AuthContext';
 import { useFollowedCreators } from './feed/followedCreators';
 import {
+  DEFAULT_FEED_DISCIPLINE_SLUGS,
   JOINABLE_FEED_COHORT_IDS,
   JOINED_FEED_COHORT_IDS,
   getAllStreamFeedPlaceholderItems,
@@ -10,9 +11,14 @@ import {
   type FeedCohortId,
   type FeedPlaceholderItem,
 } from '../constants/feedCohorts';
+import { DATA_SCIENCE_DISCIPLINE_SLUG } from '../constants/feedPreviewVideos';
 import { LiveEventTopBanner, SAMPLE_LIVE_EVENTS, type ProfilePromoChallenge } from './feed/LiveEventBlock';
 import { DIRECTORY, type DirectoryEntry } from './CreatorsDirectory';
 import { FollowButton } from './FollowButton';
+import { FeedClipVideoPreview } from './feed/FeedClipVideoPreview';
+import { isFeedElementFullyVisible } from './feed/feedViewport';
+import { useFeedSavedClips } from './feed/feedSavedClips';
+import { getMiniFeedClipSrc } from './MiniFeed';
 
 /**
  * Look up the directory entry for this partner. Returns undefined for
@@ -38,6 +44,169 @@ function getEditorialBio(name: string): string {
   }
   return `${name} contributes content across video, articles, and podcasts on Coursera.`;
 }
+
+function featuredCourseTitleForCreator(entry: DirectoryEntry): string {
+  const s0 = entry.specializations[0];
+  if (s0) return s0;
+  const ri = entry.recentItem;
+  if (ri) {
+    const idx = ri.indexOf(' · ');
+    if (idx > 0) return ri.slice(0, idx).trim();
+  }
+  return 'Featured course';
+}
+
+/**
+ * LOHP-style horizontal promo row: left copy column + right portrait stack
+ * (Coursera LOHP side-by-side promo — Figma LOHP-Redesign node 5239:46253).
+ */
+const MeetCreatorsCarousel: React.FC<{
+  creators: DirectoryEntry[];
+  partnerLabel: string;
+  onViewCourse: (courseTitle: string) => void;
+  onOpenCreator?: (name: string) => void;
+}> = ({ creators, partnerLabel, onViewCourse, onOpenCreator }) => {
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const [activeDot, setActiveDot] = useState(0);
+
+  const creatorsKey = useMemo(() => creators.map((c) => c.name).join('\0'), [creators]);
+
+  const updateActiveFromScroll = useCallback(() => {
+    const root = scrollerRef.current;
+    if (!root || creators.length === 0) return;
+    const center = root.scrollLeft + root.clientWidth / 2;
+    let best = 0;
+    let bestDist = Infinity;
+    [...root.children].forEach((ch, i) => {
+      const el = ch as HTMLElement;
+      const mid = el.offsetLeft + el.offsetWidth / 2;
+      const d = Math.abs(center - mid);
+      if (d < bestDist) {
+        bestDist = d;
+        best = i;
+      }
+    });
+    setActiveDot(best);
+  }, [creators.length]);
+
+  const scrollToCreatorIndex = useCallback((i: number) => {
+    const root = scrollerRef.current;
+    if (!root) return;
+    const el = root.children[i] as HTMLElement | undefined;
+    el?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+  }, []);
+
+  useEffect(() => {
+    const root = scrollerRef.current;
+    if (!root) return;
+    updateActiveFromScroll();
+    root.addEventListener('scroll', updateActiveFromScroll, { passive: true });
+    window.addEventListener('resize', updateActiveFromScroll);
+    return () => {
+      root.removeEventListener('scroll', updateActiveFromScroll);
+      window.removeEventListener('resize', updateActiveFromScroll);
+    };
+  }, [updateActiveFromScroll]);
+
+  useEffect(() => {
+    setActiveDot(0);
+    scrollerRef.current?.scrollTo({ left: 0 });
+  }, [creatorsKey]);
+
+  if (creators.length === 0) return null;
+
+  const pageCount = creators.length;
+
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      <div
+        ref={scrollerRef}
+        className="flex min-w-0 gap-4 overflow-x-auto scroll-smooth pb-1 [-ms-overflow-style:none] [scrollbar-width:none] snap-x snap-mandatory [&::-webkit-scrollbar]:hidden"
+      >
+        {creators.map((entry) => {
+          const courseTitle = featuredCourseTitleForCreator(entry);
+          const intro = entry.editorialBio ?? getEditorialBio(entry.name);
+          return (
+            <article
+              key={entry.name}
+              className="flex min-h-[188px] w-[min(100%,640px)] shrink-0 snap-start overflow-hidden rounded-[16px] border border-[var(--cds-color-grey-100)] shadow-[var(--cds-elevation-level1)] sm:min-w-[560px]"
+            >
+              <div
+                className="flex min-w-0 flex-[1.15] flex-col justify-between gap-4 p-5 text-white"
+                style={{
+                  background: 'linear-gradient(145deg, #0056d2 0%, #0f172a 92%)',
+                }}
+              >
+                <div className="min-w-0">
+                  {onOpenCreator ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenCreator(entry.name)}
+                      className="w-full text-left cds-subtitle-lg text-white hover:underline"
+                    >
+                      {entry.name}
+                    </button>
+                  ) : (
+                    <p className="cds-subtitle-lg text-white">{entry.name}</p>
+                  )}
+                  <p className="mt-1 line-clamp-3 cds-body-secondary text-white/90">{intro}</p>
+                  <p className="mt-3 cds-body-tertiary text-white/70">
+                    Teaches on Coursera with {partnerLabel}
+                  </p>
+                </div>
+                <div>
+                  <p className="mb-2 line-clamp-2 cds-subtitle-sm text-white/95">{courseTitle}</p>
+                  <button
+                    type="button"
+                    onClick={() => onViewCourse(courseTitle)}
+                    className="inline-flex items-center gap-2 rounded-[var(--cds-border-radius-100)] border border-[var(--cds-color-blue-700)] bg-[var(--cds-color-white)] px-3 py-2 cds-subtitle-sm text-[var(--cds-color-blue-700)] shadow-sm transition-colors hover:bg-[var(--cds-color-blue-25)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cds-color-blue-700)] focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
+                  >
+                    View course
+                    <Icons.ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
+                  </button>
+                </div>
+              </div>
+              <div className="relative hidden w-[min(38%,220px)] shrink-0 overflow-hidden sm:block">
+                <div className="absolute -right-4 top-6 h-28 w-28 rotate-12 rounded-3xl bg-sky-400/25" aria-hidden />
+                <div className="absolute bottom-6 right-8 h-24 w-24 -rotate-6 rounded-3xl bg-blue-500/20" aria-hidden />
+                <div className="absolute inset-0 flex items-center justify-center pr-2">
+                  <Avatar name={entry.name} size="lg" photoUrl={MEET_CREATOR_CAROUSEL_PORTRAIT[entry.name]} />
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      {pageCount > 1 ? (
+        <div className="flex h-5 w-full min-w-0 shrink-0 items-center justify-start">
+          <div
+            className="flex max-w-[120px] shrink-0 items-center gap-2"
+            role="navigation"
+            aria-label="Creators"
+          >
+            {creators.map((_, p) => (
+              <button
+                key={p}
+                type="button"
+                aria-current={p === activeDot ? 'page' : undefined}
+                aria-label={`Creator ${p + 1} of ${pageCount}`}
+                onClick={() => {
+                  setActiveDot(p);
+                  scrollToCreatorIndex(p);
+                }}
+                className={
+                  p === activeDot
+                    ? 'h-2 min-h-2 min-w-4 flex-1 rounded-full bg-[var(--cds-color-grey-975)] transition-colors'
+                    : 'size-2 shrink-0 rounded-full bg-[var(--cds-color-grey-200)] transition-colors hover:bg-[var(--cds-color-grey-300)]'
+                }
+              />
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+};
 
 /**
  * Return 3 creators recommended for this profile, weighted by topic + group
@@ -180,6 +349,12 @@ const REAL_CREATOR_LOGOS: Record<string, string> = {
 
 const IBM_8BAR_LOGO_SRC = '/ibm-8bar.svg';
 
+/** Optional Unsplash portrait for MeetCreatorsCarousel large tile (right column). */
+const MEET_CREATOR_CAROUSEL_PORTRAIT: Partial<Record<string, string>> = {
+  'Maya Chen':
+    'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=256&h=256&q=80',
+};
+
 const IBMLogoHero: React.FC = () => (
   <img
     src={IBM_8BAR_LOGO_SRC}
@@ -189,7 +364,11 @@ const IBMLogoHero: React.FC = () => (
   />
 );
 
-const Avatar: React.FC<{ name: string; size?: 'lg' | 'md' | 'sm' }> = ({ name, size = 'lg' }) => {
+const Avatar: React.FC<{ name: string; size?: 'lg' | 'md' | 'sm'; photoUrl?: string }> = ({
+  name,
+  size = 'lg',
+  photoUrl,
+}) => {
   const theme = PARTNER_THEMES[name] ?? { bg: 'bg-[var(--cds-color-blue-700)]', accent: '' };
   const sizeCls =
     size === 'lg'
@@ -202,6 +381,15 @@ const Avatar: React.FC<{ name: string; size?: 'lg' | 'md' | 'sm' }> = ({ name, s
     return (
       <span className={`flex shrink-0 items-center justify-center rounded-full bg-white border-2 border-white shadow-sm p-2 ${sizeCls}`}>
         <img src={realLogo} alt={`${name} logo`} className="h-full w-full object-contain" />
+      </span>
+    );
+  }
+  if (photoUrl) {
+    return (
+      <span
+        className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white shadow-sm ring-1 ring-black/5 ${sizeCls}`}
+      >
+        <img src={photoUrl} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
       </span>
     );
   }
@@ -333,6 +521,111 @@ const ContentCard: React.FC<{ item: FeedPlaceholderItem; onClick?: () => void }>
   );
 };
 
+/** Same portrait tile + horizontal scroller pattern as Home MiniFeed. */
+const PROFILE_FEED_TILE_CLASS =
+  'flex h-[400px] w-[185px] shrink-0 flex-col overflow-hidden rounded-[16px] border border-[var(--cds-color-neutral-disabled-weak)] bg-[var(--cds-color-white)] text-left transition-colors hover:border-[var(--cds-color-grey-200)]';
+
+const ProfileFeedVideoRail: React.FC<{
+  items: FeedPlaceholderItem[];
+  onCreatorClick?: (name: string) => void;
+}> = ({ items, onCreatorClick }) => {
+  const { isSaved, toggleSave, feedClipStableId } = useFeedSavedClips();
+  const railRef = useRef<HTMLDivElement | null>(null);
+  const [sectionFullyOnScreen, setSectionFullyOnScreen] = useState(false);
+  const [hoveredVideoIndex, setHoveredVideoIndex] = useState<number | null>(null);
+  const [clipUnmuted, setClipUnmuted] = useState(false);
+
+  const firstVideoIndex = useMemo(() => items.findIndex((it) => it.type === 'video'), [items]);
+
+  const dataScienceLensActive = useMemo(
+    () => DEFAULT_FEED_DISCIPLINE_SLUGS.includes(DATA_SCIENCE_DISCIPLINE_SLUG),
+    []
+  );
+
+  useEffect(() => {
+    const el = railRef.current;
+    if (!el) return;
+
+    const update = () => {
+      setSectionFullyOnScreen(isFeedElementFullyVisible(el));
+    };
+
+    const obs = new IntersectionObserver(update, {
+      root: null,
+      threshold: Array.from({ length: 21 }, (_, i) => i / 20),
+    });
+    obs.observe(el);
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    const vv = window.visualViewport;
+    if (vv) {
+      vv.addEventListener('scroll', update, { passive: true });
+      vv.addEventListener('resize', update);
+    }
+    update();
+
+    return () => {
+      obs.disconnect();
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+      if (vv) {
+        vv.removeEventListener('scroll', update);
+        vv.removeEventListener('resize', update);
+      }
+    };
+  }, []);
+
+  return (
+    <div
+      ref={railRef}
+      className="flex min-h-0 min-w-0 gap-4 overflow-x-auto overflow-y-clip [-ms-overflow-style:none] [scrollbar-width:none] sm:flex-nowrap sm:overflow-x-clip [&::-webkit-scrollbar]:hidden"
+    >
+      {items.map((item, i) => {
+        if (item.type !== 'video') return null;
+        const clipSrc = getMiniFeedClipSrc(i, dataScienceLensActive);
+        const isActiveVideoSegment =
+          hoveredVideoIndex !== null ? hoveredVideoIndex === i : firstVideoIndex === i;
+        const clipId = feedClipStableId(item, clipSrc);
+        const saved = isSaved(clipId);
+        const videoFrameClass =
+          'relative h-full w-full min-h-0 overflow-hidden bg-[var(--cds-color-white)] group';
+
+        return (
+          <div key={`${item.title}-${i}`} className={`${PROFILE_FEED_TILE_CLASS} cursor-default`}>
+            <div
+              className={videoFrameClass}
+              onMouseEnter={() => {
+                if (sectionFullyOnScreen) setHoveredVideoIndex(i);
+              }}
+              onMouseLeave={() => {
+                setHoveredVideoIndex((h) => (h === i ? null : h));
+                setClipUnmuted(false);
+              }}
+            >
+              <FeedClipVideoPreview
+                sectionActive={sectionFullyOnScreen}
+                isActiveSegment={isActiveVideoSegment}
+                segmentNonce={0}
+                userUnmuted={clipUnmuted}
+                onToggleMute={() => setClipUnmuted((m) => !m)}
+                src={clipSrc}
+                reelInfoItem={item}
+                reelInfoShowCaption={false}
+                reelInfoShowHashtagTags={false}
+                saveControl={{
+                  saved,
+                  onToggle: () => toggleSave(item, clipSrc),
+                }}
+                onCreatorClick={onCreatorClick}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
 const HeroVideoPreviewCard: React.FC<{
   partnerName: string;
   brandHex: string;
@@ -393,14 +686,7 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
   const [showCohortPrompt, setShowCohortPrompt] = useState(false);
   const [videoPreviewOpen, setVideoPreviewOpen] = useState(false);
   const [cohortJoined, setCohortJoined] = useState<Record<string, boolean>>({});
-  const [savedCourses, setSavedCourses] = useState<Set<string>>(new Set());
   const [enrolledCourses, setEnrolledCourses] = useState<Set<string>>(new Set());
-  const toggleCourseSaved = (title: string) =>
-    setSavedCourses((prev) => {
-      const next = new Set(prev);
-      next.has(title) ? next.delete(title) : next.add(title);
-      return next;
-    });
   const toggleCourseEnrolled = (title: string) =>
     setEnrolledCourses((prev) => {
       const next = new Set(prev);
@@ -449,6 +735,8 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
         desc: 'Run one SQL query a day for a week.',
         joiners: '2,418',
         kind: 'Hosted',
+        thumbnailUrl:
+          'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=120&h=120&q=80',
       },
       {
         id: 'portfolio-14',
@@ -456,17 +744,55 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
         desc: 'Ship a public data project — guided checkpoints daily.',
         joiners: '1,072',
         kind: 'Hosted',
+        thumbnailUrl:
+          'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=120&h=120&q=80',
       },
       {
         id: 'ai-pms-may',
         name: 'AI for PMs (May cohort)',
         desc: 'Reading + discussion thread, peer review at week 2.',
         joiners: '634',
-        kind: 'Member',
+        kind: 'Hosted',
+        thumbnailUrl:
+          'https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=120&h=120&q=80',
       },
     ],
     []
   );
+
+  const meetCreators = useMemo(() => {
+    const primary = getRecommendedFor(partnerName);
+    const seen = new Set<string>([partnerName]);
+    const out: DirectoryEntry[] = [];
+    for (const e of primary) {
+      if (seen.has(e.name)) continue;
+      seen.add(e.name);
+      out.push(e);
+    }
+    const filler = [...DIRECTORY]
+      .filter((e) => !seen.has(e.name))
+      .sort((a, b) => b.followerCount - a.followerCount);
+    for (const e of filler) {
+      seen.add(e.name);
+      out.push(e);
+      if (out.length >= 6) break;
+    }
+    let list = out.slice(0, 6).filter((e) => e.name !== 'Andrew Ng');
+    const maya = DIRECTORY.find((d) => d.name === 'Maya Chen');
+    if (maya && !list.some((e) => e.name === 'Maya Chen')) {
+      list = [maya, ...list];
+    }
+    if (list.length < 6) {
+      const seen2 = new Set([partnerName, ...list.map((e) => e.name), 'Andrew Ng']);
+      for (const e of [...DIRECTORY].sort((a, b) => b.followerCount - a.followerCount)) {
+        if (seen2.has(e.name)) continue;
+        seen2.add(e.name);
+        list.push(e);
+        if (list.length >= 6) break;
+      }
+    }
+    return list.slice(0, 6);
+  }, [partnerName]);
 
   // visibleItems retained for potential future use (currently shows createdByItems only)
   // const visibleItems = createdByItems;
@@ -474,12 +800,36 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
   const heroAudienceCount = useMemo(() => stableHeroAudienceCount(partnerName), [partnerName]);
   const platformProgramCount = useMemo(() => getPlatformProgramCount(partnerName), [partnerName]);
   const cohortName = `#${partnerName.replace(/\s+/g, '')}-learners`;
+  const coderCommunityTag = `#${partnerName.replace(/\s+/g, '')}-Coders`;
+  const careerCohortTag = partnerName === 'IBM' ? '#watsongroup' : '#CareerSwitchers';
 
   // Multiple cohorts for this creator
   const creatorCohorts = [
-    { id: 'main', name: cohortName, members: '12,418', focus: 'Latest content & updates' },
-    { id: 'aipowered', name: '#AIpowered', members: '8,204', focus: 'AI & ML exploration' },
-    { id: 'career', name: '#CareerSwitchers', members: '5,671', focus: 'Career switching paths' },
+    {
+      id: 'main',
+      name: cohortName,
+      members: '12,418',
+      focus: 'Latest content & updates',
+      description: `Follow ${partnerName} for the big picture: new programs, feed drops, and challenge windows. It is the fastest way to hear what is shipping next without digging through the catalog.`,
+    },
+    {
+      id: 'aipowered',
+      name: coderCommunityTag,
+      members: '8,204',
+      focus: 'AI & ML exploration',
+      description:
+        'For builders who want to go beyond lectures—share experiments, compare approaches, and debug models with peers who are learning in public.',
+    },
+    {
+      id: 'career',
+      name: careerCohortTag,
+      members: '5,671',
+      focus: 'Career switching paths',
+      description:
+        partnerName === 'IBM'
+          ? 'Oriented toward cloud, data, and AI career moves with IBM’s stack in mind. Swap study plans, interview stories, and how you are turning projects into proof for recruiters.'
+          : 'A peer group for career changers mapping coursework to real roles. Trade portfolio feedback, interview prep, and honest notes on what actually moved the needle.',
+    },
   ];
 
   const requireAuth = (prompt: string, fn: () => void) => {
@@ -518,10 +868,8 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
           }}
         />
       ) : null}
-      {/* Hero — white surface, brand color used only as a top accent stripe + logo + Follow accent.
-          Item 3 of design critique: prior treatment used full brand-color bg which failed WCAG AA
-          on light brands (yellow, pink). Keeping brand presence via the top stripe + logo. */}
-      <section className="relative border-b border-[var(--cds-color-grey-100)] bg-gradient-to-b from-[var(--cds-color-blue-25)] to-[var(--cds-color-white)]">
+      {/* Hero — light grey wash top → white; brand color stays on the accent stripe + logo + Follow. */}
+      <section className="relative border-b border-[var(--cds-color-grey-100)] bg-gradient-to-b from-[var(--cds-color-grey-50)] to-[var(--cds-color-white)]">
         {/* Brand-colored top accent stripe — 6px tall, full bleed. */}
         <div
           className="absolute top-0 left-0 right-0 h-1.5"
@@ -600,15 +948,33 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
       </section>
 
       <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-10">
+        {meetCreators.length > 0 ? (
+          <section className="mb-10" aria-labelledby="meet-creators-heading">
+            <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+              <h2 id="meet-creators-heading" className="cds-subtitle-lg text-[var(--cds-color-grey-975)]">
+                Meet the creators
+              </h2>
+              <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">
+                Instructors and partners behind learning paths with {partnerName}
+              </p>
+            </div>
+            <MeetCreatorsCarousel
+              creators={meetCreators}
+              partnerLabel={partnerName}
+              onViewCourse={(title) => onCourseClick?.(title)}
+              onOpenCreator={onNavigateToCreator}
+            />
+          </section>
+        ) : null}
+
         {/* Courses catalog — above challenges */}
         <section className="mb-10">
           <div className="flex items-end justify-between gap-3 mb-4">
             <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)]">Courses by {partnerName}</h2>
-            <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{SAMPLE_COURSES.length} programs</p>
+            <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{platformProgramCount} programs</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             {SAMPLE_COURSES.map((course) => {
-              const saved = savedCourses.has(course.title);
               const enrolled = enrolledCourses.has(course.title);
               return (
                 <div key={course.title} className="flex flex-col rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] overflow-hidden hover:border-[var(--cds-color-grey-200)] hover:shadow-[var(--cds-elevation-level1)] transition-all">
@@ -618,8 +984,8 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
                       <span className="material-symbols-rounded text-white relative" style={{ fontSize: '40px' }} aria-hidden>{course.glyph}</span>
                       <span className="absolute top-2 left-2 inline-flex items-center px-2 py-0.5 rounded-[var(--cds-border-radius-50)] bg-white text-[var(--cds-color-grey-975)] cds-body-tertiary">{course.kind}</span>
                     </div>
-                    <div className="p-4 pb-2">
-                      <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)] line-clamp-2 mb-1 min-h-[2.6em]">{course.title}</p>
+                    <div className="px-4 pt-4 pb-0">
+                      <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)] line-clamp-2 mb-1">{course.title}</p>
                       <p className="cds-body-tertiary text-[var(--cds-color-grey-700)] mb-2 truncate">{partnerName}</p>
                       <div className="flex items-center gap-1 cds-body-tertiary text-[var(--cds-color-grey-900)] mb-1">
                         <span className="material-symbols-rounded text-[var(--cds-color-yellow-700)]" style={{ fontSize: '14px' }} aria-hidden>star</span>
@@ -629,13 +995,10 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
                       <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{course.level} · {course.length} · {course.learners} learners</p>
                     </div>
                   </button>
-                  <div className="flex items-center gap-2 px-4 pb-4 pt-2 border-t border-[var(--cds-color-grey-50)]">
-                    <button type="button" onClick={() => requireAuth(`Sign in to enroll in ${course.title}.`, () => toggleCourseEnrolled(course.title))} aria-pressed={enrolled} className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-[var(--cds-border-radius-100)] px-3 py-2 cds-action-secondary transition-colors ${enrolled ? 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-200)]' : 'bg-[var(--cds-color-blue-700)] text-white hover:bg-[var(--cds-color-blue-800)]'}`}>
+                  <div className="p-[12pt]">
+                    <button type="button" onClick={() => requireAuth(`Sign in to enroll in ${course.title}.`, () => toggleCourseEnrolled(course.title))} aria-pressed={enrolled} className={`w-full inline-flex items-center justify-center gap-1.5 rounded-[var(--cds-border-radius-100)] px-3 py-2 cds-action-secondary transition-colors ${enrolled ? 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-200)]' : 'bg-[var(--cds-color-blue-700)] text-white hover:bg-[var(--cds-color-blue-800)]'}`}>
                       <span className="material-symbols-rounded" style={{ fontSize: '15px' }}>{enrolled ? 'check_circle' : 'school'}</span>
                       {enrolled ? 'Enrolled' : 'Enroll'}
-                    </button>
-                    <button type="button" onClick={() => requireAuth(`Sign in to save ${course.title}.`, () => toggleCourseSaved(course.title))} aria-pressed={saved} aria-label={saved ? 'Remove from saved' : 'Save for later'} className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--cds-border-radius-100)] border transition-colors ${saved ? 'border-[var(--cds-color-blue-700)] bg-[var(--cds-color-blue-25)] text-[var(--cds-color-blue-700)]' : 'border-[var(--cds-color-grey-200)] text-[var(--cds-color-grey-700)] hover:border-[var(--cds-color-grey-400)] hover:bg-[var(--cds-color-grey-50)]'}`}>
-                      <span className="material-symbols-rounded" style={{ fontSize: '18px' }}>{saved ? 'bookmark' : 'bookmark_border'}</span>
                     </button>
                   </div>
                 </div>
@@ -649,18 +1012,40 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
           <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-3">Challenges</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {profileChallenges.map((c) => (
-              <article key={c.id} className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4 flex flex-col gap-2">
-                <span className={`self-start px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] ${c.kind === 'Hosted' ? 'bg-[var(--cds-color-blue-25)] text-[var(--cds-color-blue-800)]' : 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)]'}`}>
-                  {c.kind === 'Hosted' ? `Hosted by ${partnerName}` : `${partnerName} is participating`}
-                </span>
-                <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{c.name}</p>
-                <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{c.desc}</p>
-                <p className="cds-body-tertiary text-[var(--cds-color-grey-700)] mt-auto">
-                  <span className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{c.joiners}</span> in this challenge
-                </p>
-                <button type="button" onClick={() => requireAuth(`Sign in to join the ${c.name} challenge.`, () => {})} className="cds-action-secondary text-[var(--cds-color-blue-700)] bg-[var(--cds-color-white)] border border-[var(--cds-color-blue-700)] rounded-[var(--cds-border-radius-100)] px-3 py-1.5 self-start hover:bg-[var(--cds-color-blue-25)]">
-                  Join challenge
-                </button>
+              <article
+                key={c.id}
+                className="relative rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4 flex flex-col gap-2"
+              >
+                {c.thumbnailUrl ? (
+                  <div className="pointer-events-none absolute top-3 right-3" aria-hidden>
+                    <img
+                      src={c.thumbnailUrl}
+                      alt=""
+                      className="h-11 w-11 rounded-[var(--cds-border-radius-100)] object-cover ring-2 ring-[var(--cds-color-white)] shadow-sm"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </div>
+                ) : null}
+                <div className={`flex min-w-0 flex-col gap-2 ${c.thumbnailUrl ? 'pr-16' : ''}`}>
+                  <span className="self-start px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] bg-[var(--cds-color-blue-25)] text-[var(--cds-color-blue-800)]">
+                    Hosted by {partnerName}
+                  </span>
+                  <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{c.name}</p>
+                  <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{c.desc}</p>
+                </div>
+                <div className="mt-auto flex w-full min-w-0 items-center justify-between gap-2">
+                  <p className="cds-body-tertiary text-[var(--cds-color-grey-700)] min-w-0">
+                    <span className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{c.joiners}</span> in this challenge
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => requireAuth(`Sign in to join the ${c.name} challenge.`, () => {})}
+                    className="cds-action-secondary shrink-0 text-[var(--cds-color-blue-700)] bg-[var(--cds-color-white)] border border-[var(--cds-color-blue-700)] rounded-[var(--cds-border-radius-100)] px-3 py-1.5 hover:bg-[var(--cds-color-blue-25)]"
+                  >
+                    Join challenge
+                  </button>
+                </div>
               </article>
             ))}
           </div>
@@ -676,6 +1061,10 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
           {profileFeedItems.length === 0 ? (
             <div className="rounded-[var(--cds-border-radius-200)] border border-dashed border-[var(--cds-color-grey-200)] p-8 text-center">
               <p className="cds-body-primary text-[var(--cds-color-grey-700)]">No original content yet.</p>
+            </div>
+          ) : profileFeedItems.every((it) => it.type === 'video') ? (
+            <div className="rounded-[var(--cds-border-radius-200)] bg-[var(--cds-color-white)] p-4 sm:p-5 text-left">
+              <ProfileFeedVideoRail items={profileFeedItems} onCreatorClick={onNavigateToCreator} />
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -697,6 +1086,7 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
                 className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4 flex flex-col gap-2"
               >
                 <p className={`cds-subtitle-sm ${theme.accent}`}>{cohort.name}</p>
+                <p className="cds-body-tertiary text-[var(--cds-color-grey-600)] leading-relaxed">{cohort.description}</p>
                 <p className="cds-body-secondary text-[var(--cds-color-grey-700)]">
                   <span className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{cohort.members}</span> members · {cohort.focus}
                 </p>

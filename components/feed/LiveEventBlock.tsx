@@ -23,6 +23,8 @@ export interface ProfilePromoChallenge {
   desc: string;
   joiners: string;
   kind: 'Hosted' | 'Member';
+  /** Small preview image (e.g. Unsplash) for profile challenge cards. */
+  thumbnailUrl?: string;
 }
 
 export const SAMPLE_LIVE_EVENTS: LiveEvent[] = [
@@ -187,11 +189,12 @@ type StripEntry =
   | { key: string; slide: 'event'; event: LiveEvent }
   | { key: string; slide: 'challenge'; challenge: ProfilePromoChallenge };
 
-const STRIP_ROTATE_MS = 8000;
+/** Time on each slide after the one-line ticker runs; longer so copy can scroll before fade. */
+const STRIP_ROTATE_MS = 14_000;
 
 /**
- * Sticky top “news” strip on creator profile: fades between upcoming live events
- * and challenge previews. CTA is Save my seat (events) or Join challenge (challenges).
+ * Sticky top strip: one scrolling line of high-level copy per slide, then fades
+ * to the next live event or challenge. No dot carousel. CTAs: Save my seat / Join challenge.
  */
 export const LiveEventTopBanner: React.FC<{
   events: LiveEvent[];
@@ -263,56 +266,41 @@ export const LiveEventTopBanner: React.FC<{
       <span className="sr-only" aria-live="polite" aria-atomic="true">
         {liveLabel}
       </span>
-      <div className="flex min-h-[52px] min-w-0 flex-1 flex-col gap-2 px-4 py-2 md:px-8 md:py-3">
-        <div className="relative min-h-[4.75rem] w-full">
+      <div className="flex min-h-[48px] min-w-0 flex-1 items-center px-4 py-2 md:px-8 md:py-2.5">
+        <div className="relative min-h-[1.375rem] w-full">
           {items.map((entry, i) => {
             const on = i === safeActive;
             return (
               <div
                 key={entry.key}
-                className={`absolute left-0 right-0 top-0 transition-opacity duration-500 ease-in-out motion-reduce:transition-none ${
+                className={`absolute left-0 right-0 top-1/2 -translate-y-1/2 transition-opacity duration-500 ease-in-out motion-reduce:transition-none ${
                   on ? 'z-10 opacity-100' : 'z-0 opacity-0 pointer-events-none'
                 }`}
                 aria-hidden={!on}
               >
                 {entry.slide === 'event' ? (
-                  <StripEventPreview event={entry.event} />
+                  <StripEventPreview event={entry.event} motionOn={on && !paused} />
                 ) : (
-                  <StripChallengePreview challenge={entry.challenge} partnerName={partnerName} />
+                  <StripChallengePreview
+                    challenge={entry.challenge}
+                    partnerName={partnerName}
+                    motionOn={on && !paused}
+                  />
                 )}
               </div>
             );
           })}
         </div>
-        {items.length > 1 ? (
-          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Highlight pages">
-            {items.map((entry, i) => (
-              <button
-                key={entry.key}
-                type="button"
-                role="tab"
-                aria-selected={i === safeActive}
-                aria-label={entry.slide === 'event' ? `Live event: ${entry.event.title}` : `Challenge: ${entry.challenge.name}`}
-                className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${
-                  i === safeActive
-                    ? 'w-6 bg-[var(--cds-color-blue-700)]'
-                    : 'w-1.5 bg-[var(--cds-color-grey-300)] hover:bg-[var(--cds-color-grey-400)]'
-                }`}
-                onClick={() => setActive(i)}
-              />
-            ))}
-          </div>
-        ) : null}
       </div>
       <div className="flex shrink-0 items-center border-l border-[var(--cds-color-blue-200,var(--cds-color-grey-200))] bg-[var(--cds-color-blue-25)] px-3 py-2 md:px-4">
         {current.slide === 'event' ? (
           <button
             type="button"
             onClick={() => onSaveSeat(current.event)}
-            className={`cds-action-secondary whitespace-nowrap rounded-[var(--cds-border-radius-100)] px-3 py-1.5 text-white transition-colors ${
+            className={`cds-action-secondary whitespace-nowrap rounded-[var(--cds-border-radius-100)] border bg-[var(--cds-color-white)] px-3 py-1.5 transition-colors ${
               isDiamond
-                ? 'bg-[var(--cds-color-aqua-700,var(--cds-color-blue-800))] hover:bg-[var(--cds-color-aqua-800,var(--cds-color-blue-900))]'
-                : 'bg-[var(--cds-color-blue-700)] hover:bg-[var(--cds-color-blue-800)]'
+                ? 'border-[var(--cds-color-aqua-700,var(--cds-color-blue-800))] text-[var(--cds-color-aqua-800,var(--cds-color-blue-900))] hover:bg-[var(--cds-color-aqua-25,var(--cds-color-blue-25))]'
+                : 'border-[var(--cds-color-blue-700)] text-[var(--cds-color-blue-700)] hover:bg-[var(--cds-color-blue-25)]'
             }`}
             title={isDiamond ? 'Diamond-tier members can save their seat for this event.' : undefined}
           >
@@ -332,67 +320,80 @@ export const LiveEventTopBanner: React.FC<{
   );
 };
 
-function StripEventPreview({ event }: { event: LiveEvent }) {
+function eventPromoOneLine(event: LiveEvent): string {
   const { dateLabel, timeLabel, daysAway } = formatEventDate(event.startsAt);
   const whenLabel = daysAway > 0 ? `${daysAway}d away` : daysAway === 0 ? 'Today' : 'Past';
-  const evDiamond = event.exclusive === 'diamond';
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5 pr-2">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="inline-flex items-center px-1.5 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] bg-[var(--cds-color-green-700,#15803d)] text-white tracking-wide">
-          Upcoming
+  const parts = [
+    'Upcoming',
+    ...(event.exclusive === 'diamond' ? ['Diamond exclusive'] : []),
+    dateLabel,
+    timeLabel,
+    whenLabel,
+    KIND_LABEL[event.kind],
+    event.title,
+    event.blurb,
+  ];
+  return parts.join(' · ');
+}
+
+function challengePromoOneLine(challenge: ProfilePromoChallenge, partnerName: string): string {
+  return [
+    'Challenge',
+    challenge.kind === 'Hosted' ? `Hosted by ${partnerName}` : `${partnerName} is participating`,
+    challenge.name,
+    challenge.desc,
+    `${challenge.joiners} in this challenge`,
+  ].join(' · ');
+}
+
+function StripOneLineMarquee({ line, motionOn }: { line: string; motionOn: boolean }) {
+  const [reduceMotion, setReduceMotion] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduceMotion(mq.matches);
+    const fn = () => setReduceMotion(mq.matches);
+    mq.addEventListener('change', fn);
+    return () => mq.removeEventListener('change', fn);
+  }, []);
+
+  const runMarquee = motionOn && !reduceMotion;
+
+  if (!runMarquee) {
+    return (
+      <div className="flex min-w-0 justify-center overflow-hidden px-1">
+        <span className="whitespace-nowrap text-center cds-body-secondary text-[var(--cds-color-grey-900)]">
+          {line}
         </span>
-        {evDiamond ? (
-          <span
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] bg-[var(--cds-color-aqua-700,var(--cds-color-blue-800))] text-white tracking-wide"
-            title="This event is exclusive to Diamond-tier members."
-          >
-            <span className="material-symbols-rounded" style={{ fontSize: '12px', fontVariationSettings: "'FILL' 1" }} aria-hidden>
-              diamond
-            </span>
-            Diamond
-          </span>
-        ) : null}
-        <span className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{dateLabel}</span>
-        <span className="cds-body-tertiary text-[var(--cds-color-grey-700)]">{timeLabel}</span>
-        <span className="cds-body-tertiary text-[var(--cds-color-grey-600)]">· {whenLabel}</span>
-        <span className="cds-body-tertiary text-[var(--cds-color-grey-600)]">· {KIND_LABEL[event.kind]}</span>
       </div>
-      <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)] line-clamp-2">{event.title}</p>
-      <p className="cds-body-tertiary text-[var(--cds-color-grey-700)] line-clamp-2">{event.blurb}</p>
-      <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">with {event.host}</p>
+    );
+  }
+
+  return (
+    <div className="flex min-w-0 justify-center overflow-hidden pr-1">
+      <div className="flex w-max animate-strip-promo-marquee items-center">
+        <span className="whitespace-nowrap cds-body-secondary text-[var(--cds-color-grey-900)] pr-10 md:pr-14">
+          {line}
+        </span>
+        <span className="whitespace-nowrap cds-body-secondary text-[var(--cds-color-grey-900)] pr-10 md:pr-14" aria-hidden>
+          {line}
+        </span>
+      </div>
     </div>
   );
+}
+
+function StripEventPreview({ event, motionOn }: { event: LiveEvent; motionOn: boolean }) {
+  return <StripOneLineMarquee line={eventPromoOneLine(event)} motionOn={motionOn} />;
 }
 
 function StripChallengePreview({
   challenge,
   partnerName,
+  motionOn,
 }: {
   challenge: ProfilePromoChallenge;
   partnerName: string;
+  motionOn: boolean;
 }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5 pr-2">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="inline-flex items-center px-1.5 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] bg-[var(--cds-color-purple-700,#6d28d9)] text-white tracking-wide">
-          Challenge
-        </span>
-        <span
-          className={`inline-flex items-center px-1.5 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] ${
-            challenge.kind === 'Hosted'
-              ? 'bg-[var(--cds-color-blue-100,var(--cds-color-grey-100))] text-[var(--cds-color-blue-800)]'
-              : 'bg-[var(--cds-color-grey-100)] text-[var(--cds-color-grey-700)]'
-          }`}
-        >
-          {challenge.kind === 'Hosted' ? `Hosted by ${partnerName}` : `${partnerName} is participating`}
-        </span>
-      </div>
-      <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)] line-clamp-2">{challenge.name}</p>
-      <p className="cds-body-tertiary text-[var(--cds-color-grey-700)] line-clamp-2">{challenge.desc}</p>
-      <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">
-        <span className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{challenge.joiners}</span> in this challenge
-      </p>
-    </div>
-  );
+  return <StripOneLineMarquee line={challengePromoOneLine(challenge, partnerName)} motionOn={motionOn} />;
 }
