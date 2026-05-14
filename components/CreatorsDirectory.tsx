@@ -9,6 +9,8 @@ export interface CreatorsDirectoryProps {
   onBack?: () => void;
   onOpenCreator: (name: string) => void;
   onRequireSignIn?: (prompt: string) => void;
+  /** When `'following'`, directory opens with the Following filter selected (e.g. Home ingress). */
+  initialFilter?: 'all' | 'people' | 'orgs' | 'following';
 }
 
 export interface DirectoryEntry {
@@ -220,9 +222,16 @@ function formatCount(n: number): string {
   return n.toLocaleString();
 }
 
-/** Real logo assets we have in /public. Anything else falls back to a colored brand chip. */
-const REAL_LOGOS: Record<string, string> = {
+/** Real logo assets in /public. Other orgs use the colored brand chip. Exported for Home discovery cards. */
+export const REAL_LOGOS: Record<string, string> = {
   Google: '/google-logo-9822%201.svg',
+  IBM: '/ibm-8bar.svg',
+  Microsoft: '/creator-logos/microsoft-logo.svg',
+  Meta: '/creator-logos/meta-logo.svg',
+  Stanford: '/creator-logos/stanford-logo.svg',
+  Yale: '/creator-logos/yale-logo.svg',
+  'University of London': '/creator-logos/university-of-london-logo.svg',
+  'University of Michigan': '/creator-logos/university-of-michigan-logo.svg',
   'University of California, Davis': '/course2/UC-Davis-Emblem.png',
   'UC Davis': '/course2/UC-Davis-Emblem.png',
 };
@@ -370,7 +379,7 @@ const DirectoryCardPolished: React.FC<{
  * grid card, not a curated "magazine cover" worthy of carousel placement.
  * DirectoryCardFeatured is media-forward: taller brand cover, full
  * editorial bio (clamp-3), and a more confident layout. Used by the
- * Editor's picks + Trending carousels; the grid below keeps the compact
+ * Creators you follow + Trending carousels; the grid below keeps the compact
  * DirectoryCardPolished.
  */
 const DirectoryCardFeatured: React.FC<{
@@ -378,7 +387,9 @@ const DirectoryCardFeatured: React.FC<{
   isFollowed: boolean;
   onOpen: () => void;
   onToggleFollow: () => void;
-}> = ({ entry, isFollowed, onOpen, onToggleFollow }) => {
+  /** When false, omits Editor's pick / Trending chips (e.g. "Creators you follow" rail). */
+  showSpotlightBadges?: boolean;
+}> = ({ entry, isFollowed, onOpen, onToggleFollow, showSpotlightBadges = true }) => {
   const brand = entry.brand;
   return (
     <article className="group relative rounded-[var(--cds-border-radius-200)] bg-[var(--cds-color-white)] border border-[var(--cds-color-grey-100)] overflow-hidden hover:shadow-[var(--cds-elevation-level2)] transition-shadow h-full flex flex-col">
@@ -424,10 +435,14 @@ const DirectoryCardFeatured: React.FC<{
           </div>
           <div className="mt-3 flex items-center gap-1.5 flex-wrap">
             <span className="cds-subtitle-md text-[var(--cds-color-grey-975)] truncate">{entry.name}</span>
-            {entry.topVoice ? (
-              <EditorsPickBadge />
-            ) : entry.trending ? (
-              <TrendingBadge />
+            {showSpotlightBadges ? (
+              <>
+                {entry.topVoice ? (
+                  <EditorsPickBadge />
+                ) : entry.trending ? (
+                  <TrendingBadge />
+                ) : null}
+              </>
             ) : null}
           </div>
         </button>
@@ -520,11 +535,12 @@ export const CreatorsDirectory: React.FC<CreatorsDirectoryProps> = ({
   onBack,
   onOpenCreator,
   onRequireSignIn,
+  initialFilter = 'all',
 }) => {
   const { isLoggedIn } = useAuth();
   const { isFollowed, toggleFollow, followed } = useFollowedCreators();
 
-  const [filter, setFilter] = useState<'all' | 'people' | 'orgs' | 'following'>('all');
+  const [filter, setFilter] = useState<'all' | 'people' | 'orgs' | 'following'>(initialFilter);
   const [topic, setTopic] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -539,7 +555,14 @@ export const CreatorsDirectory: React.FC<CreatorsDirectoryProps> = ({
     toggleFollow(name);
   };
 
-  const editorsPicks = useMemo(() => DIRECTORY.filter((e) => e.topVoice), []);
+  const creatorsYouFollow = useMemo(() => {
+    const out: DirectoryEntry[] = [];
+    for (const name of followed) {
+      const e = DIRECTORY.find((d) => d.name === name);
+      if (e) out.push(e);
+    }
+    return out;
+  }, [followed]);
   const trending = useMemo(() => DIRECTORY.filter((e) => e.trending), []);
   /** When the user is searching or has a filter set, hide the curated
    * carousels — they're full-set views that contradict filtered intent. */
@@ -702,26 +725,28 @@ export const CreatorsDirectory: React.FC<CreatorsDirectoryProps> = ({
 
         {/* Curated carousels — only shown when there are no active filters or
             search query, so the curation doesn't fight the user's intent.
-            Solves the "wall of text" critique on the directory: gives
-            visual hierarchy + clear entry points + a narrative arc. */}
+            First rail is followed creators; second is trending discovery. */}
         {!hasActiveFiltersOrSearch ? (
           <>
-            {editorsPicks.length > 0 ? (
+            {creatorsYouFollow.length > 0 ? (
               <section className="mb-8">
                 <div className="flex items-end justify-between gap-3 mb-3">
                   <div>
-                    <h2 className="cds-subtitle-md text-[var(--cds-color-grey-975)]">Editor's picks</h2>
-                    <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">Hand-curated by the Coursera team — start here.</p>
+                    <h2 className="cds-subtitle-md text-[var(--cds-color-grey-975)]">Creators you follow</h2>
+                    <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">
+                      Profiles you follow — same order as in your Following list.
+                    </p>
                   </div>
                 </div>
                 <div className="flex gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  {editorsPicks.map((e) => (
+                  {creatorsYouFollow.map((e) => (
                     <div key={e.name} className="shrink-0 w-[300px]">
                       <DirectoryCardFeatured
                         entry={e}
                         isFollowed={isFollowed(e.name)}
                         onOpen={() => onOpenCreator(e.name)}
                         onToggleFollow={() => handleFollowToggle(e.name)}
+                        showSpotlightBadges={false}
                       />
                     </div>
                   ))}

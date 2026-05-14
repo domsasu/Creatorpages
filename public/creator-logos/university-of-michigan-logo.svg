@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="University of Michigan">
+  <rect width="32" height="32" rx="4" fill="#00274C"/>
+  <path
+    fill="#FFCB05"
+    d="M9 24V9h3l4 10 4-10h3v15h-2.5V14L16.5 22h-1L11.5 14V24H9z"
+  />
+</svg>

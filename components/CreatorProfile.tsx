@@ -6,10 +6,11 @@ import {
   JOINABLE_FEED_COHORT_IDS,
   JOINED_FEED_COHORT_IDS,
   getAllStreamFeedPlaceholderItems,
+  getMiniFeedSequentialVideoPlaceholders,
   type FeedCohortId,
   type FeedPlaceholderItem,
 } from '../constants/feedCohorts';
-import { LiveEventTopBanner, SAMPLE_LIVE_EVENTS } from './feed/LiveEventBlock';
+import { LiveEventTopBanner, SAMPLE_LIVE_EVENTS, type ProfilePromoChallenge } from './feed/LiveEventBlock';
 import { DIRECTORY, type DirectoryEntry } from './CreatorsDirectory';
 import { FollowButton } from './FollowButton';
 
@@ -210,6 +211,15 @@ const Avatar: React.FC<{ name: string; size?: 'lg' | 'md' | 'sm' }> = ({ name, s
     </span>
   );
 };
+
+/** Re-label a feed video card so the profile partner reads as the publisher (e.g. IBM’s feed). */
+function videoPlaceholderAttributedToPartner(item: FeedPlaceholderItem, partner: string): FeedPlaceholderItem {
+  if (item.type !== 'video') return item;
+  const prev = item.clipCreatorName;
+  const subtitle =
+    prev && item.subtitle.includes(prev) ? item.subtitle.split(prev).join(partner) : item.subtitle;
+  return { ...item, clipCreatorName: partner, subtitle };
+}
 
 const FormatBadge: React.FC<{ type: FeedPlaceholderItem['type'] }> = ({ type }) => {
   const map = {
@@ -414,6 +424,14 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
     return allStreamItems.slice(0, 6);
   }, [allStreamItems, partnerName]);
 
+  /** IBM profile: same first four video placeholders as Home MiniFeed, attributed to IBM. */
+  const profileFeedItems = useMemo(() => {
+    if (partnerName !== 'IBM') return createdByItems;
+    return getMiniFeedSequentialVideoPlaceholders()
+      .slice(0, 4)
+      .map((it) => videoPlaceholderAttributedToPartner(it, partnerName));
+  }, [partnerName, createdByItems]);
+
   const highlightedItems = useMemo(() => {
     return allStreamItems.filter((it) => it.clipCreatorName !== partnerName).slice(0, 8);
   }, [allStreamItems, partnerName]);
@@ -421,6 +439,33 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
   const hostedLiveEvents = useMemo(
     () => SAMPLE_LIVE_EVENTS.filter((e) => e.host === partnerName),
     [partnerName]
+  );
+
+  const profileChallenges = useMemo<ProfilePromoChallenge[]>(
+    () => [
+      {
+        id: 'sql-streak',
+        name: '7-day SQL streak',
+        desc: 'Run one SQL query a day for a week.',
+        joiners: '2,418',
+        kind: 'Hosted',
+      },
+      {
+        id: 'portfolio-14',
+        name: 'Build a portfolio in 14 days',
+        desc: 'Ship a public data project — guided checkpoints daily.',
+        joiners: '1,072',
+        kind: 'Hosted',
+      },
+      {
+        id: 'ai-pms-may',
+        name: 'AI for PMs (May cohort)',
+        desc: 'Reading + discussion thread, peer review at week 2.',
+        joiners: '634',
+        kind: 'Member',
+      },
+    ],
+    []
   );
 
   // visibleItems retained for potential future use (currently shows createdByItems only)
@@ -460,13 +505,16 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
   return (
     <>
     <div className="flex-1 overflow-y-auto custom-scrollbar bg-[var(--cds-color-white)]">
-      {hostedLiveEvents.length > 0 ? (
+      {hostedLiveEvents.length > 0 || profileChallenges.length > 0 ? (
         <LiveEventTopBanner
           events={hostedLiveEvents}
+          challenges={profileChallenges}
           partnerName={partnerName}
-          onSaveSeat={() => {
-            const t = hostedLiveEvents[0]?.title ?? 'this live event';
-            requireAuth(`Sign in to save your seat for ${t}.`, () => {});
+          onSaveSeat={(event) => {
+            requireAuth(`Sign in to save your seat for ${event.title}.`, () => {});
+          }}
+          onJoinChallenge={(c) => {
+            requireAuth(`Sign in to join the ${c.name} challenge.`, () => {});
           }}
         />
       ) : null}
@@ -552,59 +600,10 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
       </section>
 
       <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-10">
-        {/* Challenges — promoted near the top (after Live event). Action-oriented with
-            a join CTA; deserves a high slot. */}
-        <section className="mb-10">
-          <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-3">Challenges from {partnerName}</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {[
-              { name: '7-day SQL streak', desc: 'Run one SQL query a day for a week.', joiners: '2,418', kind: 'Hosted' as const },
-              { name: 'Build a portfolio in 14 days', desc: 'Ship a public data project — guided checkpoints daily.', joiners: '1,072', kind: 'Hosted' as const },
-              { name: 'AI for PMs (May cohort)', desc: 'Reading + discussion thread, peer review at week 2.', joiners: '634', kind: 'Member' as const },
-            ].map((c) => (
-              <article key={c.name} className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4 flex flex-col gap-2">
-                <span className={`self-start px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] ${c.kind === 'Hosted' ? 'bg-[var(--cds-color-blue-25)] text-[var(--cds-color-blue-800)]' : 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)]'}`}>
-                  {c.kind === 'Hosted' ? `Hosted by ${partnerName}` : `${partnerName} is participating`}
-                </span>
-                <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{c.name}</p>
-                <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{c.desc}</p>
-                <p className="cds-body-tertiary text-[var(--cds-color-grey-700)] mt-auto">
-                  <span className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{c.joiners}</span> in this challenge
-                </p>
-                <button type="button" onClick={() => requireAuth(`Sign in to join the ${c.name} challenge.`, () => {})} className="cds-action-secondary text-[var(--cds-color-blue-700)] bg-[var(--cds-color-white)] border border-[var(--cds-color-blue-700)] rounded-[var(--cds-border-radius-100)] px-3 py-1.5 self-start hover:bg-[var(--cds-color-blue-25)]">
-                  Join challenge
-                </button>
-              </article>
-            ))}
-          </div>
-        </section>
-
-
-        {/* Item 2B reorder: "Created by {partner}" leads — the question users land
-            with is "who is this and what do they make?" Cohorts/credentials follow
-            once content has established context. */}
-        <section className="mb-10">
-          <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-2">Created by {partnerName}</h2>
-          <p className="cds-body-secondary text-[var(--cds-color-grey-700)] mb-4">
-            Original videos, articles, and podcast episodes from {partnerName}.
-          </p>
-          {createdByItems.length === 0 ? (
-            <div className="rounded-[var(--cds-border-radius-200)] border border-dashed border-[var(--cds-color-grey-200)] p-8 text-center">
-              <p className="cds-body-primary text-[var(--cds-color-grey-700)]">No original content yet.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-              {createdByItems.map((item, i) => (
-                <ContentCard key={`${item.title}-${i}`} item={item} />
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Credentials catalog — second priority, the certification path */}
+        {/* Courses catalog — above challenges */}
         <section className="mb-10">
           <div className="flex items-end justify-between gap-3 mb-4">
-            <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)]">Credentials from {partnerName}</h2>
+            <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)]">Courses by {partnerName}</h2>
             <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{SAMPLE_COURSES.length} programs</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -643,6 +642,48 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
               );
             })}
           </div>
+        </section>
+
+        {/* Challenges — after courses grid. Action-oriented with a join CTA. */}
+        <section className="mb-10">
+          <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-3">Challenges</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {profileChallenges.map((c) => (
+              <article key={c.id} className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4 flex flex-col gap-2">
+                <span className={`self-start px-2 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] ${c.kind === 'Hosted' ? 'bg-[var(--cds-color-blue-25)] text-[var(--cds-color-blue-800)]' : 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)]'}`}>
+                  {c.kind === 'Hosted' ? `Hosted by ${partnerName}` : `${partnerName} is participating`}
+                </span>
+                <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{c.name}</p>
+                <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{c.desc}</p>
+                <p className="cds-body-tertiary text-[var(--cds-color-grey-700)] mt-auto">
+                  <span className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{c.joiners}</span> in this challenge
+                </p>
+                <button type="button" onClick={() => requireAuth(`Sign in to join the ${c.name} challenge.`, () => {})} className="cds-action-secondary text-[var(--cds-color-blue-700)] bg-[var(--cds-color-white)] border border-[var(--cds-color-blue-700)] rounded-[var(--cds-border-radius-100)] px-3 py-1.5 self-start hover:bg-[var(--cds-color-blue-25)]">
+                  Join challenge
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
+
+
+        {/* Item 2B reorder: partner feed follows courses + challenges. */}
+        <section className="mb-10">
+          <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-2">{`${partnerName}'s feed`}</h2>
+          <p className="cds-body-secondary text-[var(--cds-color-grey-700)] mb-4">
+            Original videos, articles, and podcast episodes from {partnerName}.
+          </p>
+          {profileFeedItems.length === 0 ? (
+            <div className="rounded-[var(--cds-border-radius-200)] border border-dashed border-[var(--cds-color-grey-200)] p-8 text-center">
+              <p className="cds-body-primary text-[var(--cds-color-grey-700)]">No original content yet.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+              {profileFeedItems.map((item, i) => (
+                <ContentCard key={`${item.title}-${i}`} item={item} />
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Cohorts — demoted from "first thing you see" to after content has

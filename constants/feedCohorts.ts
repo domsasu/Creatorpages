@@ -722,6 +722,43 @@ export function getFeedPlaceholderItems(
   return itemsForCohort(cohortId, slugs);
 }
 
+/** Same 9-item cap as Home MiniFeed (`components/MiniFeed.tsx`). */
+const MAX_MINI_FEED_VIDEO_PLACEHOLDERS = 9;
+
+/**
+ * Video placeholders in the same order as Home MiniFeed: lead with the first joined cohort
+ * plus default discipline slugs from {@link DEFAULT_FEED_DISCIPLINE_SLUGS}, dedupe by title, then fill from other joined cohorts.
+ */
+export function getMiniFeedSequentialVideoPlaceholders(): FeedPlaceholderItem[] {
+  const seen = new Set<string>();
+  const out: FeedPlaceholderItem[] = [];
+  const take = (item: FeedPlaceholderItem) => {
+    if (item.type !== 'video') return;
+    const k = `${item.type}\0${item.title}`;
+    if (seen.has(k)) return;
+    seen.add(k);
+    if (out.length >= MAX_MINI_FEED_VIDEO_PLACEHOLDERS) return;
+    out.push(item);
+  };
+
+  const firstCohortId: FeedCohortId = JOINED_FEED_COHORT_IDS[0] ?? 'careerswitchers';
+  const lead = getFeedPlaceholderItems(firstCohortId, {
+    disciplineSlugs: [...DEFAULT_FEED_DISCIPLINE_SLUGS],
+  });
+  for (const it of lead) {
+    take(it);
+    if (out.length >= MAX_MINI_FEED_VIDEO_PLACEHOLDERS) return out;
+  }
+
+  for (const id of JOINED_FEED_COHORT_IDS) {
+    for (const item of getFeedPlaceholderItems(id, {})) {
+      take(item);
+      if (out.length >= MAX_MINI_FEED_VIDEO_PLACEHOLDERS) return out;
+    }
+  }
+  return out;
+}
+
 /** Interleaved items from each cohort for the Snacks “all” stream (one card per cohort per round). */
 export function getAllStreamFeedPlaceholderItems(
   cohortIds: FeedCohortId[],

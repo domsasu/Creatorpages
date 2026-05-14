@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="University of London">
+  <rect width="32" height="32" rx="5" fill="#A82036"/>
+  <text
+    x="16"
+    y="20"
+    text-anchor="middle"
+    font-family="system-ui, -apple-system, sans-serif"
+    font-size="9"
+    font-weight="700"
+    letter-spacing="0.06em"
+    fill="#fff"
+  >UoL</text>
+</svg>

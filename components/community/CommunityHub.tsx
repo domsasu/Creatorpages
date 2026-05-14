@@ -64,10 +64,7 @@ export const CommunityHub: React.FC<CommunityHubProps> = ({
       ) : (
         <div className="max-w-[1200px] mx-auto px-6 py-6">
           {activeTab === 'creators' && (
-            <CreatorsDirectory
-              onOpenCreator={onOpenCreator}
-              onRequireSignIn={onRequireSignIn}
-            />
+            <CreatorsDirectory onOpenCreator={onOpenCreator} onRequireSignIn={onRequireSignIn} />
           )}
           {activeTab === 'challenges' && (
             <div className="py-12 text-center">

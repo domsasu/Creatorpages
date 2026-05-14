@@ -7,9 +7,8 @@ import {
   DEFAULT_FEED_DISCIPLINE_SLUGS,
   FEED_COHORT_META,
   JOINED_FEED_COHORT_IDS,
-  getFeedPlaceholderItems,
+  getMiniFeedSequentialVideoPlaceholders,
   type FeedCohortId,
-  type FeedPlaceholderItem,
 } from '../constants/feedCohorts';
 import {
   DATA_SCIENCE_DISCIPLINE_SLUG,
@@ -28,7 +27,6 @@ import { useFollowedCreators } from './feed/followedCreators';
 
 /** Matches Figma Home Feed (node 3019:23571): six portrait clips per page. */
 const PAGE_SIZE = 6;
-const MAX_MINI_FEED_ITEMS = 9;
 
 /** Clip URL for the n-th video in the mini-feed list (same mapping as full feed mosaic). */
 function getMiniFeedClipSrc(videoOrdinalAmongVideos: number, dataScienceClipLensActive: boolean): string {
@@ -85,34 +83,7 @@ export const MiniFeed: React.FC<MiniFeedProps> = ({
    * Video rows only. Lead with the same video sequence as Community for the first joined cohort
    * (e.g. #careerswitchers) and default discipline pills; then fill from the prior cross-cohort pool.
    */
-  const allItems = useMemo(() => {
-    const seen = new Set<string>();
-    const out: FeedPlaceholderItem[] = [];
-    const take = (item: FeedPlaceholderItem) => {
-      if (item.type !== 'video') return;
-      const k = `${item.type}\0${item.title}`;
-      if (seen.has(k)) return;
-      seen.add(k);
-      if (out.length >= MAX_MINI_FEED_ITEMS) return;
-      out.push(item);
-    };
-
-    const lead = getFeedPlaceholderItems(firstCohortId, {
-      disciplineSlugs: [...DEFAULT_FEED_DISCIPLINE_SLUGS],
-    });
-    for (const it of lead) {
-      take(it);
-      if (out.length >= MAX_MINI_FEED_ITEMS) return out;
-    }
-
-    for (const id of JOINED_FEED_COHORT_IDS) {
-      for (const item of getFeedPlaceholderItems(id, {})) {
-        take(item);
-        if (out.length >= MAX_MINI_FEED_ITEMS) return out;
-      }
-    }
-    return out;
-  }, [firstCohortId]);
+  const allItems = useMemo(() => getMiniFeedSequentialVideoPlaceholders(), []);
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const [sectionFullyOnScreen, setSectionFullyOnScreen] = useState(false);
@@ -321,10 +292,8 @@ export const MiniFeed: React.FC<MiniFeedProps> = ({
               const rowKey = `mini-${globalIndex}-${item.type}-${item.title.slice(0, 32)}`;
               const openTheater = () => openTheaterAtGlobalIndex(globalIndex);
 
-              // First card is double-width (featured)
-              const tileBase = i === 0
-                ? 'flex h-[400px] w-[370px] shrink-0 flex-col overflow-hidden rounded-[16px] border border-[var(--cds-color-neutral-disabled-weak)] bg-[var(--cds-color-white)] text-left transition-colors hover:border-[var(--cds-color-grey-200)]'
-                : 'flex h-[400px] w-[185px] shrink-0 flex-col overflow-hidden rounded-[16px] border border-[var(--cds-color-neutral-disabled-weak)] bg-[var(--cds-color-white)] text-left transition-colors hover:border-[var(--cds-color-grey-200)]';
+              const tileBase =
+                'flex h-[400px] w-[185px] shrink-0 flex-col overflow-hidden rounded-[16px] border border-[var(--cds-color-neutral-disabled-weak)] bg-[var(--cds-color-white)] text-left transition-colors hover:border-[var(--cds-color-grey-200)]';
 
               const isActiveVideoSegment = hoveredVideoIndex === i;
               const clipSrc = getMiniFeedClipSrc(globalIndex, dataScienceLensActive);

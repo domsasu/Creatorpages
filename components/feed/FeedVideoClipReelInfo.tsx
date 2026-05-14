@@ -66,6 +66,9 @@ export const FeedVideoClipReelInfo: React.FC<FeedVideoClipReelInfoProps> = ({
   const showMoreCta =
     !captionExpanded && caption.length > CAPTION_MOREChar_THRESHOLD;
 
+  /** Hashtag chips only — omit “trending in …” social proof from the reel strip. */
+  const hashOnlySocialTags = (item.socialContextTags ?? []).filter((t) => t.startsWith('#')).slice(0, 2);
+
   const fsStyle = { fontSize: DESCRIPTOR_PX, lineHeight: 1.35 } as const;
 
   /* Circle avatars: 0.55× the prior h-8 / sm:h-9 / h-10 sizes (i.e. −45% in each axis). */
@@ -196,27 +199,19 @@ export const FeedVideoClipReelInfo: React.FC<FeedVideoClipReelInfoProps> = ({
           )}
         </div>
       ) : null}
-      {/* Topic / group tags */}
-      {item.socialContextTags && item.socialContextTags.length > 0 && (
-        <div className="flex flex-wrap gap-1 mt-0.5">
-          {item.socialContextTags
-            .filter((t) => t.startsWith('#') || t.startsWith('trending in'))
-            .slice(0, 2)
-            .map((tag) => {
-              const isTrending = tag.startsWith('trending in');
-              return (
-                <span
-                  key={tag}
-                  className={`inline-flex items-center gap-0.5 rounded-[var(--cds-border-radius-400)] px-1.5 py-0.5 bg-black/30 backdrop-blur-[2px] ${isTrending ? 'text-[var(--cds-color-green-300,#86efac)]' : 'text-white/90'}`}
-                  style={{ fontSize: 10 }}
-                >
-                  {isTrending && <span className="material-symbols-rounded" style={{ fontSize: 10 }}>trending_up</span>}
-                  {tag}
-                </span>
-              );
-            })}
+      {hashOnlySocialTags.length > 0 ? (
+        <div className="mt-0.5 flex flex-wrap gap-1">
+          {hashOnlySocialTags.map((tag) => (
+            <span
+              key={tag}
+              className="inline-flex items-center rounded-[var(--cds-border-radius-400)] bg-black/30 px-1.5 py-0.5 text-white/90 backdrop-blur-[2px]"
+              style={{ fontSize: 10 }}
+            >
+              {tag}
+            </span>
+          ))}
         </div>
-      )}
+      ) : null}
     </div>
   );
 };
