@@ -81,6 +81,24 @@ html {
   animation: bookmark-vibrate 0.45s ease-in-out 1;
 }
 
+/* Creator profile — live events strip (horizontal marquee) */
+@keyframes live-banner-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.animate-live-banner-marquee {
+  animation: live-banner-marquee 42s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-live-banner-marquee {
+    animation: none;
+  }
+}
+
 body {
   font-family: 'Source Sans 3', 'Source Sans Pro', sans-serif;
   font-size: 1rem;

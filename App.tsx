@@ -1027,14 +1027,6 @@ const AppContent: React.FC = () => {
             onBack={navigateBackFromLinkout}
             onCourseClick={(title) => navigateToCourseXDP(title, activeCreatorName)}
             onNavigateToCreator={navigateToCreatorProfile}
-            onSuggestContentFor={
-              communityHubOn
-                ? (name) => {
-                    setAskModalDraft(`More from ${name}: `);
-                    setAskModalOpen(true);
-                  }
-                : undefined
-            }
             onRequireSignIn={
               loggedOutFlowOn && !isLoggedIn
                 ? (prompt) => requestSignIn({ prompt, postLoginView: 'creator-profile' })

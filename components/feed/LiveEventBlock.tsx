@@ -173,3 +173,87 @@ export const LiveEventBlock: React.FC<LiveEventBlockProps> = ({ event, onRSVP, o
     </article>
   );
 };
+
+/**
+ * Sticky top strip: horizontally scrolling live-event copy with a fixed
+ * “Save my seat” CTA on the right (creator profile).
+ */
+export const LiveEventTopBanner: React.FC<{
+  events: LiveEvent[];
+  partnerName: string;
+  onSaveSeat: () => void;
+}> = ({ events, partnerName, onSaveSeat }) => {
+  if (events.length === 0) return null;
+  const primary = events[0];
+  const isDiamond = primary.exclusive === 'diamond';
+
+  const TickerCopy: React.FC<{ idSuffix: string; ariaHidden?: boolean }> = ({ idSuffix, ariaHidden }) => (
+    <div className="flex items-center gap-6 pr-10 md:pr-14" aria-hidden={ariaHidden}>
+      <span className="shrink-0 cds-body-tertiary uppercase tracking-wide text-[var(--cds-color-grey-600)]">
+        Live with {partnerName}
+      </span>
+      <div className="flex items-center gap-8">
+        {events.map((event) => {
+          const { dateLabel, timeLabel, daysAway } = formatEventDate(event.startsAt);
+          const whenLabel = daysAway > 0 ? `${daysAway}d away` : daysAway === 0 ? 'Today' : 'Past';
+          const evDiamond = event.exclusive === 'diamond';
+          return (
+            <span
+              key={`${event.id}-${idSuffix}`}
+              className="inline-flex items-center gap-2 whitespace-nowrap text-[var(--cds-color-grey-975)]"
+            >
+              <span className="inline-flex items-center px-1.5 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] bg-[var(--cds-color-red-700)] text-white tracking-wide">
+                LIVE
+              </span>
+              {evDiamond ? (
+                <span
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 cds-body-tertiary rounded-[var(--cds-border-radius-50)] bg-[var(--cds-color-aqua-700,var(--cds-color-blue-800))] text-white tracking-wide"
+                  title="This event is exclusive to Diamond-tier members."
+                >
+                  <span className="material-symbols-rounded" style={{ fontSize: '12px', fontVariationSettings: "'FILL' 1" }} aria-hidden>
+                    diamond
+                  </span>
+                  Diamond
+                </span>
+              ) : null}
+              <span className="cds-subtitle-sm">{dateLabel}</span>
+              <span className="cds-body-tertiary text-[var(--cds-color-grey-700)]">{timeLabel}</span>
+              <span className="cds-body-tertiary text-[var(--cds-color-grey-600)]">· {whenLabel}</span>
+              <span className="cds-subtitle-sm font-medium">{event.title}</span>
+              <span className="cds-body-tertiary text-[var(--cds-color-grey-700)]">· with {event.host}</span>
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  return (
+    <div
+      className="sticky top-0 z-20 flex w-full items-stretch border-b border-[var(--cds-color-blue-100,var(--cds-color-grey-100))] bg-[var(--cds-color-blue-25)]"
+      role="region"
+      aria-label={`Live events with ${partnerName}`}
+    >
+      <div className="group relative min-h-[48px] min-w-0 flex-1 overflow-hidden py-2 pl-4 md:pl-8">
+        <div className="flex w-max animate-live-banner-marquee motion-reduce:animate-none group-hover:[animation-play-state:paused]">
+          <TickerCopy idSuffix="a" />
+          <TickerCopy idSuffix="b" ariaHidden />
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center border-l border-[var(--cds-color-blue-200,var(--cds-color-grey-200))] bg-[var(--cds-color-blue-25)] px-3 py-2 md:px-4">
+        <button
+          type="button"
+          onClick={onSaveSeat}
+          className={`cds-action-secondary whitespace-nowrap rounded-[var(--cds-border-radius-100)] px-3 py-1.5 text-white transition-colors ${
+            isDiamond
+              ? 'bg-[var(--cds-color-aqua-700,var(--cds-color-blue-800))] hover:bg-[var(--cds-color-aqua-800,var(--cds-color-blue-900))]'
+              : 'bg-[var(--cds-color-blue-700)] hover:bg-[var(--cds-color-blue-800)]'
+          }`}
+          title={isDiamond ? 'Diamond-tier members can save their seat for this event.' : undefined}
+        >
+          {isDiamond ? 'Save my seat — Diamond' : 'Save my seat'}
+        </button>
+      </div>
+    </div>
+  );
+};

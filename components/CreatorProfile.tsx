@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Icons } from './Icons';
 import { useAuth } from '../AuthContext';
 import { useFollowedCreators } from './feed/followedCreators';
@@ -9,7 +9,7 @@ import {
   type FeedCohortId,
   type FeedPlaceholderItem,
 } from '../constants/feedCohorts';
-import { LiveEventBlock, SAMPLE_LIVE_EVENTS } from './feed/LiveEventBlock';
+import { LiveEventTopBanner, SAMPLE_LIVE_EVENTS } from './feed/LiveEventBlock';
 import { DIRECTORY, type DirectoryEntry } from './CreatorsDirectory';
 import { FollowButton } from './FollowButton';
 
@@ -68,33 +68,15 @@ function getRecommendedFor(name: string): DirectoryEntry[] {
   return scored.slice(0, 3).map(({ entry }) => entry);
 }
 
-/**
- * Honest stats block — replaces the templated 4-testimonial section.
- * Values are derived from the partner's DirectoryEntry where possible;
- * mocked-but-stable where not (rating, recommendation rate are hashed
- * from name so they don't shift on re-render).
- */
-function buildProfileStats(name: string): Array<{ label: string; value: string; sub?: string }> {
-  const entry = findDirectoryEntry(name);
-  // Stable hash for the two mocked stats.
+/** Deterministic count in (2M, 3M) from partner name so it does not flicker on re-render. */
+function stableHeroAudienceCount(name: string): number {
   let h = 2166136261;
   for (let i = 0; i < name.length; i += 1) {
     h ^= name.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
-  const rating = (4.5 + ((h >>> 0) % 5) / 10).toFixed(1); // 4.5 – 4.9
-  const recPct = 92 + ((h >>> 8) % 7); // 92 – 98
-  const followers = entry ? entry.followerCount : 50_000;
-  const programs = entry ? entry.contentCount : 0;
-  const followersLabel =
-    followers >= 1_000_000 ? `${(followers / 1_000_000).toFixed(1).replace(/\.0$/, '')}M` :
-    followers >= 1_000 ? `${Math.round(followers / 1_000)}K` : `${followers}`;
-  return [
-    { label: 'avg rating', value: `${rating}★`, sub: 'across content' },
-    { label: 'followers', value: followersLabel },
-    { label: 'programs', value: `${programs}`, sub: programs === 1 ? 'on Coursera' : 'on Coursera' },
-    { label: 'would recommend', value: `${recPct}%`, sub: 'of learners' },
-  ];
+  // Integers strictly between 2_000_000 and 3_000_000.
+  return 2_000_001 + ((h >>> 0) % 999_999);
 }
 
 export interface CreatorProfileProps {
@@ -105,11 +87,6 @@ export interface CreatorProfileProps {
   onRequireSignIn?: (prompt: string) => void;
   /** When set, "Recommended creators" entries route to that creator's profile. */
   onNavigateToCreator?: (name: string) => void;
-  /** When set, renders a "Suggest more content from {partner}" CTA that opens
-   * the global AskCourseraModal pre-filled with the partner as context.
-   * Replaced the previous onNavigateToQABoard prop after Item 1's Ask
-   * consolidation (creator profile no longer routes to a separate Q&A page). */
-  onSuggestContentFor?: (partnerName: string) => void;
 }
 
 /** Fixed brand palette so each partner has a recognizable color treatment. */
@@ -186,8 +163,12 @@ const SAMPLE_COURSES: SampleProduct[] = [
   },
 ];
 
-// (Testimonial / buildTestimonials removed — replaced by buildProfileStats
-// in the "By the numbers" section. The old testimonials had Andrew Ng
+/** Listed offerings on Coursera; directory `contentCount`, else sample grid size. */
+function getPlatformProgramCount(name: string): number {
+  return findDirectoryEntry(name)?.contentCount ?? SAMPLE_COURSES.length;
+}
+
+// (Testimonial / buildTestimonials removed — old testimonials had Andrew Ng
 // quoting himself on his own profile.)
 
 const REAL_CREATOR_LOGOS: Record<string, string> = {
@@ -195,6 +176,17 @@ const REAL_CREATOR_LOGOS: Record<string, string> = {
   'University of California, Davis': '/course2/UC-Davis-Emblem.png',
   'UC Davis': '/course2/UC-Davis-Emblem.png',
 };
+
+const IBM_8BAR_LOGO_SRC = '/ibm-8bar.svg';
+
+const IBMLogoHero: React.FC = () => (
+  <img
+    src={IBM_8BAR_LOGO_SRC}
+    alt=""
+    role="presentation"
+    className="mb-2 block h-[24pt] w-auto max-w-full object-contain object-left"
+  />
+);
 
 const Avatar: React.FC<{ name: string; size?: 'lg' | 'md' | 'sm' }> = ({ name, size = 'lg' }) => {
   const theme = PARTNER_THEMES[name] ?? { bg: 'bg-[var(--cds-color-blue-700)]', accent: '' };
@@ -331,9 +323,51 @@ const ContentCard: React.FC<{ item: FeedPlaceholderItem; onClick?: () => void }>
   );
 };
 
+const HeroVideoPreviewCard: React.FC<{
+  partnerName: string;
+  brandHex: string;
+  onOpenPreview: () => void;
+}> = ({ partnerName, brandHex, onOpenPreview }) => (
+  <button
+    type="button"
+    onClick={onOpenPreview}
+    className="group relative w-full overflow-hidden rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-grey-900)] shadow-[var(--cds-elevation-level2)] aspect-video text-left transition-shadow hover:shadow-[var(--cds-elevation-level3)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cds-color-blue-700)] focus-visible:ring-offset-2"
+    aria-label={`Watch preview video for ${partnerName}`}
+  >
+    <div
+      className="absolute inset-0 opacity-90 transition-opacity group-hover:opacity-100"
+      style={{
+        background: `linear-gradient(135deg, ${brandHex} 0%, #0f172a 55%, #020617 100%)`,
+      }}
+      aria-hidden
+    />
+    <div
+      className="absolute inset-0 pointer-events-none opacity-30"
+      style={{
+        backgroundImage:
+          'radial-gradient(circle at 22% 32%, rgba(255,255,255,0.4) 1px, transparent 1px)',
+        backgroundSize: '20px 20px',
+      }}
+      aria-hidden
+    />
+    <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/15 to-transparent" aria-hidden />
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-white">
+      <span
+        className="flex h-14 w-14 items-center justify-center rounded-full bg-white/95 text-[var(--cds-color-grey-975)] shadow-lg ring-2 ring-white/50 transition-transform group-hover:scale-105 md:h-16 md:w-16"
+        aria-hidden
+      >
+        <span className="material-symbols-rounded translate-x-0.5" style={{ fontSize: 42 }}>
+          play_arrow
+        </span>
+      </span>
+      <span className="cds-body-secondary font-medium tracking-wide text-white drop-shadow-md">Watch preview</span>
+    </div>
+  </button>
+);
+
 // (RecommendedCreator / RecommendedChallenge / SHARED_RECOMMENDED_CREATORS /
 //  SHARED_RECOMMENDED_CHALLENGES / RecommendedByCreator removed — the
-//  active profile uses getRecommendedFor(name) + buildProfileStats now.)
+//  active profile uses getRecommendedFor(name) now.)
 
 
 export const CreatorProfile: React.FC<CreatorProfileProps> = ({
@@ -342,12 +376,12 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
   onCourseClick,
   onRequireSignIn,
   onNavigateToCreator,
-  onSuggestContentFor,
 }) => {
   const theme = PARTNER_THEMES[partnerName] ?? { bg: 'bg-[var(--cds-color-blue-700)]', accent: 'text-[var(--cds-color-blue-700)]' };
   const { isLoggedIn } = useAuth();
   const { isFollowed, toggleFollow } = useFollowedCreators();
   const [showCohortPrompt, setShowCohortPrompt] = useState(false);
+  const [videoPreviewOpen, setVideoPreviewOpen] = useState(false);
   const [cohortJoined, setCohortJoined] = useState<Record<string, boolean>>({});
   const [savedCourses, setSavedCourses] = useState<Set<string>>(new Set());
   const [enrolledCourses, setEnrolledCourses] = useState<Set<string>>(new Set());
@@ -384,13 +418,16 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
     return allStreamItems.filter((it) => it.clipCreatorName !== partnerName).slice(0, 8);
   }, [allStreamItems, partnerName]);
 
+  const hostedLiveEvents = useMemo(
+    () => SAMPLE_LIVE_EVENTS.filter((e) => e.host === partnerName),
+    [partnerName]
+  );
+
   // visibleItems retained for potential future use (currently shows createdByItems only)
   // const visibleItems = createdByItems;
   const isFollowing = isFollowed(partnerName);
-  // Stable simulated follower count derived from the partner name length
-  const followerBaseline = 50_000 + partnerName.length * 7_300;
-  const followerCount = followerBaseline + (isFollowing ? 1 : 0);
-  const followerCountLabel = followerCount.toLocaleString();
+  const heroAudienceCount = useMemo(() => stableHeroAudienceCount(partnerName), [partnerName]);
+  const platformProgramCount = useMemo(() => getPlatformProgramCount(partnerName), [partnerName]);
   const cohortName = `#${partnerName.replace(/\s+/g, '')}-learners`;
 
   // Multiple cohorts for this creator
@@ -399,9 +436,6 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
     { id: 'aipowered', name: '#AIpowered', members: '8,204', focus: 'AI & ML exploration' },
     { id: 'career', name: '#CareerSwitchers', members: '5,671', focus: 'Career switching paths' },
   ];
-
-  // Item 2C: `testimonials` (was useMemo(() => buildTestimonials(partnerName)))
-  // removed. Replaced by buildProfileStats — see the "By the numbers" section.
 
   const requireAuth = (prompt: string, fn: () => void) => {
     if (!isLoggedIn && onRequireSignIn) {
@@ -412,14 +446,34 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
   };
 
   const editorialBio = getEditorialBio(partnerName);
+  const brandHex = useMemo(() => findDirectoryEntry(partnerName)?.brand ?? '#0056d2', [partnerName]);
+
+  useEffect(() => {
+    if (!videoPreviewOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setVideoPreviewOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [videoPreviewOpen]);
 
   return (
     <>
     <div className="flex-1 overflow-y-auto custom-scrollbar bg-[var(--cds-color-white)]">
+      {hostedLiveEvents.length > 0 ? (
+        <LiveEventTopBanner
+          events={hostedLiveEvents}
+          partnerName={partnerName}
+          onSaveSeat={() => {
+            const t = hostedLiveEvents[0]?.title ?? 'this live event';
+            requireAuth(`Sign in to save your seat for ${t}.`, () => {});
+          }}
+        />
+      ) : null}
       {/* Hero — white surface, brand color used only as a top accent stripe + logo + Follow accent.
           Item 3 of design critique: prior treatment used full brand-color bg which failed WCAG AA
           on light brands (yellow, pink). Keeping brand presence via the top stripe + logo. */}
-      <section className="relative bg-[var(--cds-color-white)] border-b border-[var(--cds-color-grey-100)]">
+      <section className="relative border-b border-[var(--cds-color-grey-100)] bg-gradient-to-b from-[var(--cds-color-blue-25)] to-[var(--cds-color-white)]">
         {/* Brand-colored top accent stripe — 6px tall, full bleed. */}
         <div
           className="absolute top-0 left-0 right-0 h-1.5"
@@ -432,125 +486,72 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
             onClick={onBack}
             className="inline-flex items-center gap-1 cds-body-secondary text-[var(--cds-color-grey-700)] hover:text-[var(--cds-color-blue-700)] mb-6"
           >
-            <Icons.ChevronDown className="w-4 h-4 rotate-90" />
+            <Icons.ChevronLeft className="w-4 h-4" />
             Back
           </button>
-          <div className="flex flex-col md:flex-row md:items-end gap-6 mb-2">
-            <Avatar name={partnerName} size="lg" />
-            <div className="flex-1 min-w-0">
-              <p className="cds-body-tertiary uppercase tracking-wide text-[var(--cds-color-grey-600)] mb-2">
-                {findDirectoryEntry(partnerName)?.kind === 'people' ? 'Creator' : 'Partner'}
-              </p>
-              <h1 className="cds-title-lg text-[var(--cds-color-grey-975)] mb-2">{partnerName}</h1>
-              {/* Issue 2: editorial bio is the one place the creator's voice
-                  shows up; it should not be the smallest text in the hero.
-                  Bumped to subtitle-lg (20px) so it carries weight against
-                  the title + Follow + social icons. */}
-              <p className="cds-subtitle-lg text-[var(--cds-color-grey-900)] max-w-2xl mb-4 font-normal">
-                {editorialBio}
-              </p>
-              {/* Quick action row: Follow + social icon links */}
-              <div className="flex flex-wrap items-center gap-2">
-                <FollowButton
-                  isFollowed={isFollowing}
-                  onClick={() => requireAuth(`Sign in to follow ${partnerName}.`, () => {
-                    if (!isFollowing) {
-                      toggleFollow(partnerName);
-                      setShowCohortPrompt(true);
-                    } else {
-                      toggleFollow(partnerName);
-                    }
-                  })}
-                  size="lg"
-                  ariaLabel={`${isFollowing ? 'Unfollow' : 'Follow'} ${partnerName}`}
-                />
-                <span className="h-6 w-px bg-[var(--cds-color-grey-100)] mx-1" aria-hidden />
-                {/* Social icon links — symbols only, no text */}
-                <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" aria-label="TikTok" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-100)] hover:bg-[var(--cds-color-grey-100)] hover:text-[var(--cds-color-grey-975)] transition-colors">
-                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                    <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.27 6.27 0 00-.79-.05A6.34 6.34 0 002.15 15.3a6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.94a8.18 8.18 0 004.77 1.52V7a4.85 4.85 0 01-1-.31z"/>
-                  </svg>
-                </a>
-                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-100)] hover:bg-[var(--cds-color-grey-100)] hover:text-[var(--cds-color-grey-975)] transition-colors">
-                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                    <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>
-                  </svg>
-                </a>
-                <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" aria-label="YouTube" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-100)] hover:bg-[var(--cds-color-grey-100)] hover:text-[var(--cds-color-grey-975)] transition-colors">
-                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                    <path d="M23.498 6.186a3.016 3.016 0 00-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 00.502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 002.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 002.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-                  </svg>
-                </a>
-                <a href="https://example.com" target="_blank" rel="noopener noreferrer" aria-label="Website" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-100)] hover:bg-[var(--cds-color-grey-100)] hover:text-[var(--cds-color-grey-975)] transition-colors">
-                  <span className="material-symbols-rounded" style={{ fontSize: '18px' }} aria-hidden>language</span>
-                </a>
+          <div className="mb-2 flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between lg:gap-10">
+            <div className="flex min-w-0 flex-1 flex-col gap-6 md:flex-row md:items-start">
+              {partnerName !== 'IBM' ? <Avatar name={partnerName} size="lg" /> : null}
+              <div className="min-w-0 flex-1">
+                {partnerName === 'IBM' ? <IBMLogoHero /> : null}
+                {partnerName === 'IBM' ? (
+                  <h1 className="sr-only">{partnerName}</h1>
+                ) : (
+                  <h1 className="cds-title-lg text-[var(--cds-color-grey-975)] mb-2">{partnerName}</h1>
+                )}
+                <p className="cds-body-tertiary uppercase tracking-wide text-[var(--cds-color-grey-600)] mb-2">
+                  {findDirectoryEntry(partnerName)?.kind === 'people' ? 'Creator' : partnerName}
+                </p>
+                <p className="cds-body-secondary text-[var(--cds-color-grey-700)] max-w-2xl mb-4 font-normal leading-relaxed">
+                  {editorialBio}
+                </p>
+                {/* Follow + audience / catalog stats — stacked so the control
+                    does not run into long numeric copy on narrow viewports. */}
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+                  <div className="shrink-0">
+                    <FollowButton
+                      isFollowed={isFollowing}
+                      onClick={() => requireAuth(`Sign in to follow ${partnerName}.`, () => {
+                        if (!isFollowing) {
+                          toggleFollow(partnerName);
+                          setShowCohortPrompt(true);
+                        } else {
+                          toggleFollow(partnerName);
+                        }
+                      })}
+                      size="lg"
+                      ariaLabel={`${isFollowing ? 'Unfollow' : 'Follow'} ${partnerName}`}
+                    />
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-1 border-t border-[var(--cds-color-grey-100)] pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
+                    <p className="cds-body-secondary text-[var(--cds-color-grey-700)]">
+                      <span className="cds-subtitle-sm text-[var(--cds-color-grey-975)] tabular-nums">
+                        {heroAudienceCount.toLocaleString()}
+                      </span>{' '}
+                      followers
+                    </p>
+                    <p className="cds-body-secondary text-[var(--cds-color-grey-700)]">
+                      <span className="cds-subtitle-sm text-[var(--cds-color-grey-975)] tabular-nums">
+                        {platformProgramCount.toLocaleString()}
+                      </span>{' '}
+                      courses and programs on Coursera
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
+            <div className="mx-auto w-full max-w-md shrink-0 lg:mx-0 lg:mt-0 lg:w-[min(100%,380px)]">
+              <HeroVideoPreviewCard
+                partnerName={partnerName}
+                brandHex={brandHex}
+                onOpenPreview={() => setVideoPreviewOpen(true)}
+              />
+            </div>
           </div>
-          {/* Follower line removed — stats strip below now shows followers
-              alongside rating / programs / recommend %. */}
         </div>
       </section>
 
       <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-10">
-        {/* Issue 1: Stats strip now has a lead-stat anchor + 3 follow-ups
-            instead of 4 equal-weight tiles. The lead carries the
-            trust-shaping rating (cds-title-md = 36px); the 3 followers are
-            small inline blocks. One stat to anchor the eye, three to flesh
-            out — no more "wall of equal facts". */}
-        <section className="mb-10">
-          {(() => {
-            const stats = buildProfileStats(partnerName);
-            const lead = stats[0]; // avg rating — the trust-shaping fact
-            const followups = stats.slice(1);
-            return (
-              <div className="grid grid-cols-1 md:grid-cols-[auto,1fr] gap-4 items-stretch">
-                {/* Lead stat tile — large, anchors the section */}
-                <div className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-5 md:min-w-[220px]">
-                  <p className="cds-title-md text-[var(--cds-color-grey-975)] mb-1">{lead.value}</p>
-                  <p className="cds-subtitle-sm text-[var(--cds-color-grey-975)]">{lead.label}</p>
-                  {lead.sub ? (
-                    <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">{lead.sub}</p>
-                  ) : null}
-                </div>
-                {/* Follow-up tiles — smaller, in a 3-column row */}
-                <div className="grid grid-cols-3 gap-3">
-                  {followups.map((stat) => (
-                    <div
-                      key={stat.label}
-                      className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-4"
-                    >
-                      <p className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-1">{stat.value}</p>
-                      <p className="cds-body-tertiary text-[var(--cds-color-grey-700)]">{stat.label}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })()}
-        </section>
-
-        {/* Live event — promoted near the top so the time-sensitive RSVP/'Save my seat'
-            CTA is one of the first things visible. Renders only when *this* creator
-            is the host. */}
-        {(() => {
-          const hosted = SAMPLE_LIVE_EVENTS.filter((e) => e.host === partnerName);
-          if (hosted.length === 0) return null;
-          return (
-            <section className="mb-10">
-              <h2 className="cds-subtitle-lg text-[var(--cds-color-grey-975)] mb-3">
-                Live with {partnerName}
-              </h2>
-              <div className="space-y-3">
-                {hosted.map((event) => (
-                  <LiveEventBlock key={event.id} event={event} />
-                ))}
-              </div>
-            </section>
-          );
-        })()}
-
-
         {/* Challenges — promoted near the top (after Live event). Action-oriented with
             a join CTA; deserves a high slot. */}
         <section className="mb-10">
@@ -720,42 +721,66 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
           </section>
         )}
 
-        {/* (Stats strip moved to the top of the content area — see "By the
-            numbers" section just below the hero.) */}
-        {/* Suggest more content CTA — opens AskCourseraModal pre-filled with
-            "More from {partner}: " so the request lands with creator context.
-            Item 1 follow-up: previous "Have a question for {partner}?" CTA
-            routed to the public Q&A board, which contradicted the consolidated
-            private-suggest-to-team model. Now routes to the single canonical
-            Ask surface with the creator pre-tagged. */}
-        {onSuggestContentFor && (
-          <section className="mb-6">
-            <div className="rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-blue-100,var(--cds-color-grey-100))] bg-[var(--cds-color-blue-25)] p-5 flex items-center gap-4">
-              <span className="shrink-0 flex h-12 w-12 items-center justify-center rounded-[var(--cds-border-radius-200)] bg-[var(--cds-color-blue-100,var(--cds-color-blue-25))] text-[var(--cds-color-blue-700)] border border-[var(--cds-color-blue-200,var(--cds-color-grey-200))]">
-                <span className="material-symbols-rounded" style={{ fontSize: '24px' }}>auto_awesome</span>
-              </span>
-              <div className="flex-1 min-w-0">
-                <p className="cds-subtitle-md text-[var(--cds-color-grey-975)]">Want more from {partnerName}?</p>
-                <p className="cds-body-secondary text-[var(--cds-color-grey-600)]">Suggest a topic, a question, or content you'd like to see — your request goes to the team.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onSuggestContentFor(partnerName)}
-                className="shrink-0 cds-action-secondary bg-[var(--cds-color-blue-700)] text-white px-4 py-2 rounded-[var(--cds-border-radius-100)] hover:bg-[var(--cds-color-blue-800)] transition-colors"
-              >
-                Suggest content
-              </button>
-            </div>
-          </section>
-        )}
       </div>
     </div>
+    {/* Hero video preview — expanded dialog (prototype; no streaming asset). */}
+    {videoPreviewOpen && (
+      <div
+        className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="video-preview-title"
+        onClick={() => setVideoPreviewOpen(false)}
+      >
+        <div
+          className="w-full max-w-lg overflow-hidden rounded-[var(--cds-border-radius-200)] bg-[var(--cds-color-white)] shadow-[var(--cds-elevation-level3)]"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div
+            className="relative aspect-video"
+            style={{
+              background: `linear-gradient(135deg, ${brandHex} 0%, #0f172a 55%, #020617 100%)`,
+            }}
+          >
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 text-white">
+              <span className="material-symbols-rounded opacity-90" style={{ fontSize: 56 }} aria-hidden>
+                play_circle
+              </span>
+              <p id="video-preview-title" className="cds-subtitle-md px-4 text-center">
+                Watch preview · {partnerName}
+              </p>
+              <p className="cds-body-tertiary max-w-sm text-center text-white/85">
+                In a full build, the course or partner trailer would play here. Close to return to the profile.
+              </p>
+            </div>
+          </div>
+          <div className="flex justify-end border-t border-[var(--cds-color-grey-100)] p-4">
+            <button
+              type="button"
+              onClick={() => setVideoPreviewOpen(false)}
+              className="cds-action-secondary rounded-[var(--cds-border-radius-100)] bg-[var(--cds-color-blue-700)] px-4 py-2 text-white hover:bg-[var(--cds-color-blue-800)]"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
     {/* Follow → cohort prompt modal */}
     {showCohortPrompt && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--cds-color-utility-overlay,rgba(0,0,0,0.5))]" role="dialog" aria-modal="true" aria-label="Join cohort">
         <div className="bg-[var(--cds-color-white)] rounded-[var(--cds-border-radius-200)] shadow-[var(--cds-elevation-level3)] p-6 max-w-sm w-full mx-4">
           <div className="flex items-center gap-3 mb-3">
-            <Avatar name={partnerName} size="md" />
+            {partnerName === 'IBM' ? (
+              <img
+                src={IBM_8BAR_LOGO_SRC}
+                alt=""
+                role="presentation"
+                className="h-10 w-auto max-w-[120px] shrink-0 object-contain object-left"
+              />
+            ) : (
+              <Avatar name={partnerName} size="md" />
+            )}
             <div>
               <p className="cds-subtitle-md text-[var(--cds-color-grey-975)]">You're now following {partnerName}!</p>
               <p className="cds-body-tertiary text-[var(--cds-color-grey-600)]">Want to join their learner cohort?</p>

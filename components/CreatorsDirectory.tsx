@@ -73,7 +73,8 @@ export const DIRECTORY: DirectoryEntry[] = [
     followerCount: 1_180_000, contentCount: 52, recommended: true, topVoice: true,
     recentItem: 'IBM Data Analyst · 4-month path',
     brand: '#0F62FE', logoLabel: 'IBM',
-    editorialBio: "Enterprise-shaped programs that treat learners like future colleagues — every project mirrors the kind of work IBM actually hires for.",
+    editorialBio:
+      "IBM's mission is to help clients and partners build smarter businesses—embedding AI in core systems and workflows, and scaling trusted innovation across hybrid cloud environments worldwide.",
   },
   {
     name: 'Maya Chen', kind: 'people',

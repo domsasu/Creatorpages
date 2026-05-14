@@ -14,7 +14,7 @@ import React from 'react';
  *
  * Visual rule:
  *   not followed → bg-blue-700 / white text / "add" icon / "Follow"
- *   followed     → bg-grey-50 / grey-700 text / grey-100 border / "check"
+ *   followed     → bg-grey-50 / grey-700 text / no border / "check"
  *                  icon / "Following"
  */
 export interface FollowButtonProps {
@@ -57,7 +57,7 @@ export const FollowButton: React.FC<FollowButtonProps> = ({
         ? 'bg-white/10 text-white/80 border border-white/30 hover:bg-white/20'
         : 'bg-transparent text-white border border-white/60 hover:bg-white/10'
       : isFollowed
-        ? 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-[var(--cds-color-grey-100)] hover:bg-[var(--cds-color-grey-100)]'
+        ? 'bg-[var(--cds-color-grey-50)] text-[var(--cds-color-grey-700)] border border-transparent hover:bg-[var(--cds-color-grey-100)]'
         : 'bg-[var(--cds-color-blue-700)] text-white hover:bg-[var(--cds-color-blue-800)] border border-transparent';
   return (
     <button
