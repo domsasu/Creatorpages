@@ -2,21 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { HeroCourseVideo } from '../constants/feedPreviewVideos';
 
-export interface HeroVideoFeaturedCourse {
-  title: string;
-  rating: number;
-  reviews: string;
-  learners: string;
-}
-
 export interface HeroVideoPlayerModalProps {
   open: boolean;
   onClose: () => void;
   partnerName: string;
   partnerLogoSrc?: string;
   videos: readonly HeroCourseVideo[];
-  featuredCourse: HeroVideoFeaturedCourse;
-  onTryFree?: () => void;
+  onTryFree?: (courseTitle: string) => void;
 }
 
 export const HeroVideoPlayerModal: React.FC<HeroVideoPlayerModalProps> = ({
@@ -25,7 +17,6 @@ export const HeroVideoPlayerModal: React.FC<HeroVideoPlayerModalProps> = ({
   partnerName,
   partnerLogoSrc,
   videos,
-  featuredCourse,
   onTryFree,
 }) => {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -161,11 +152,11 @@ export const HeroVideoPlayerModal: React.FC<HeroVideoPlayerModalProps> = ({
                 )}
                 <div className="min-w-0">
                   <p className="cds-subtitle-md text-[var(--cds-color-grey-975)]">
-                    Ready to begin {featuredCourse.title}?
+                    Ready to begin {activeVideo.title}?
                   </p>
                   <p className="mt-1 cds-body-tertiary text-[var(--cds-color-grey-700)]">
                     <span className="font-medium text-[var(--cds-color-grey-975)] tabular-nums">
-                      {featuredCourse.rating.toFixed(1)}
+                      {activeVideo.rating.toFixed(1)}
                     </span>{' '}
                     <span
                       className="material-symbols-rounded align-middle text-[14px] text-[var(--cds-color-grey-975)]"
@@ -174,16 +165,16 @@ export const HeroVideoPlayerModal: React.FC<HeroVideoPlayerModalProps> = ({
                     >
                       star
                     </span>{' '}
-                    {featuredCourse.reviews} reviews
+                    {activeVideo.reviews} reviews
                     <span aria-hidden> · </span>
-                    {featuredCourse.learners} already enrolled
+                    {activeVideo.learners} already enrolled
                   </p>
                 </div>
               </div>
               {onTryFree ? (
                 <button
                   type="button"
-                  onClick={onTryFree}
+                  onClick={() => onTryFree(activeVideo.title)}
                   className="cds-action-primary shrink-0 rounded-[var(--cds-border-radius-100)] bg-[var(--cds-color-blue-700)] px-5 py-2.5 text-white hover:bg-[var(--cds-color-blue-800)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cds-color-blue-700)] focus-visible:ring-offset-2"
                 >
                   Try free for 7 days

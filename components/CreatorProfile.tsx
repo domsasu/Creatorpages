@@ -14,8 +14,9 @@ import {
 } from '../constants/feedCohorts';
 import {
   DATA_SCIENCE_DISCIPLINE_SLUG,
-  IBM_HERO_PREVIEW_VIDEO_SRC,
   getHeroCourseVideos,
+  getOrgHeroPreviewVideoSrc,
+  getProfileHeroPreviewVideoSrc,
   type HeroCourseVideo,
 } from '../constants/feedPreviewVideos';
 import {
@@ -240,6 +241,18 @@ const PARTNER_TOP_SKILLS: Record<string, string[]> = {
     'watsonx',
     'AI Engineering',
   ],
+  'Andrew Ng': [
+    'Machine Learning',
+    'Deep Learning',
+    'Generative AI',
+    'Python',
+    'AI',
+    'Data Science',
+    'Neural Networks',
+    'Supervised Learning',
+    'Prompt Engineering',
+    'Agentic AI',
+  ],
 };
 
 function getPartnerTopSkills(partnerName: string): string[] {
@@ -346,6 +359,59 @@ const IbmCourseCompletionsCounter: React.FC<{ compact?: boolean }> = ({ compact 
         people have completed IBM courses this year
       </p>
     </div>
+  );
+};
+
+/** Hero stat — total learners enrolled across the partner's courses. */
+const HeroCourseEnrollmentsStat: React.FC<{ partnerName: string }> = ({ partnerName }) => {
+  const reduceMotion = useReducedMotion();
+  const target = useMemo(() => getHeroCourseEnrollmentsCount(partnerName), [partnerName]);
+  const rootRef = useRef<HTMLParagraphElement | null>(null);
+  const hasAnimatedRef = useRef(false);
+  const [count, setCount] = useState(reduceMotion ? target : 0);
+
+  useEffect(() => {
+    setCount(reduceMotion ? target : 0);
+    hasAnimatedRef.current = false;
+  }, [target, reduceMotion]);
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    const root = rootRef.current;
+    if (!root) return;
+
+    let controls: ReturnType<typeof animate> | undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting || hasAnimatedRef.current) return;
+        hasAnimatedRef.current = true;
+        controls = animate(0, target, {
+          duration: 1.35,
+          ease: [0.16, 1, 0.3, 1],
+          onUpdate: (latest) => setCount(Math.round(latest)),
+        });
+        observer.disconnect();
+      },
+      { threshold: 0.25, rootMargin: '0px 0px -8% 0px' }
+    );
+    observer.observe(root);
+    return () => {
+      observer.disconnect();
+      controls?.stop();
+    };
+  }, [reduceMotion, target]);
+
+  return (
+    <p
+      ref={rootRef}
+      className="cds-body-secondary leading-tight text-[var(--cds-color-grey-700)]"
+      aria-live="polite"
+    >
+      <span className="cds-subtitle-sm tabular-nums text-[var(--cds-color-grey-975)]">
+        {count.toLocaleString('en-US')}
+      </span>{' '}
+      {heroEnrollmentsStatLabel(partnerName)}
+    </p>
   );
 };
 
@@ -553,6 +619,35 @@ const PARTNER_NEWS: Record<string, PartnerNewsArticle[]> = {
         'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=320&h=200&q=80',
     },
   ],
+  'Andrew Ng': [
+    {
+      id: 'ng-agentic-ai',
+      title: 'Andrew Ng launches Agentic AI course to help teams build with autonomous agents',
+      source: 'DeepLearning.AI',
+      publishedAt: 'Feb 2025',
+      url: 'https://www.deeplearning.ai/the-batch/how-agents-can-improve-llm-performance/',
+      imageUrl:
+        'https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&w=320&h=200&q=80',
+    },
+    {
+      id: 'ng-genai-everyone',
+      title: 'Generative AI for Everyone with Andrew Ng surpasses 3 million enrollments on Coursera',
+      source: 'Coursera Blog',
+      publishedAt: 'Dec 2024',
+      url: 'https://blog.coursera.org/introducing-generative-ai-for-everyone/',
+      imageUrl:
+        'https://images.unsplash.com/photo-1620712943543-bcc4688e7485?auto=format&fit=crop&w=320&h=200&q=80',
+    },
+    {
+      id: 'ng-ai-workforce',
+      title: 'Andrew Ng on why every professional needs an AI strategy—not just engineers',
+      source: 'Fortune',
+      publishedAt: 'Jan 2025',
+      url: 'https://fortune.com/2025/01/15/andrew-ng-ai-strategy-workforce/',
+      imageUrl:
+        'https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=320&h=200&q=80',
+    },
+  ],
 };
 
 function getPartnerNews(partnerName: string): PartnerNewsArticle[] {
@@ -656,6 +751,26 @@ function stableHeroAudienceCount(name: string): number {
   }
   // Integers strictly between 2_000_000 and 3_000_000.
   return 2_000_001 + ((h >>> 0) % 999_999);
+}
+
+/** Deterministic learner enrollment total from directory reach (stable per partner). */
+function getHeroCourseEnrollmentsCount(name: string): number {
+  const entry = findDirectoryEntry(name);
+  if (!entry) return stableHeroAudienceCount(name) * 2;
+  let h = 2166136261;
+  for (let i = 0; i < name.length; i += 1) {
+    h ^= name.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const jitter = (h >>> 0) % 400_000;
+  const multiplier = entry.kind === 'people' ? 2.2 : 3.1;
+  return Math.round(entry.followerCount * multiplier) + jitter;
+}
+
+function heroEnrollmentsStatLabel(partnerName: string): string {
+  return findDirectoryEntry(partnerName)?.kind === 'people'
+    ? 'learners enrolled in his courses'
+    : 'learners enrolled in their courses';
 }
 
 export interface CreatorProfileProps {
@@ -773,6 +888,9 @@ const REAL_CREATOR_LOGOS: Record<string, string> = {
 const IBM_8BAR_LOGO_SRC = '/ibm-8bar.svg';
 /** Vintage IBM computer room — Mission panel (About the company). */
 const IBM_MISSION_IMAGE_SRC = '/ibm-mission-vintage-lab.jpg';
+/** Andrew Ng — Mission panel (About Andrew). */
+const ANDREW_MISSION_IMAGE_SRC =
+  'https://images.unsplash.com/photo-1620712943543-bcc4688e7485?auto=format&fit=crop&w=800&h=600&q=80';
 
 interface CompactCourseItem {
   title: string;
@@ -880,11 +998,45 @@ const IBM_PARTNER_REVIEWS: PartnerReview[] = [
   },
 ];
 
+const ANDREW_PARTNER_REVIEWS: PartnerReview[] = [
+  {
+    id: 'ng-review-1',
+    quote:
+      'Andrew explains intuition before notation—finally understood backprop after years of fuzzy lectures.',
+    learnerName: 'Chris T.',
+    program: 'Machine Learning Specialization',
+    rating: 5,
+  },
+  {
+    id: 'ng-review-2',
+    quote:
+      'Generative AI for Everyone was the right pace for our team. Practical without dumbing down the ideas.',
+    learnerName: 'Samira H.',
+    program: 'Generative AI for Everyone',
+    rating: 5,
+  },
+  {
+    id: 'ng-review-3',
+    quote:
+      'Clear assignments and thoughtful feedback loops. I shipped a small model to production after the capstone.',
+    learnerName: 'Daniel R.',
+    program: 'Deep Learning Specialization',
+    rating: 5,
+  },
+];
+
 const MEET_REVIEWS_PANEL_COUNT = 2;
 
 function getPartnerReviews(partnerName: string): PartnerReview[] {
   if (partnerName === 'IBM') return IBM_PARTNER_REVIEWS.slice(0, MEET_REVIEWS_PANEL_COUNT);
+  if (partnerName === 'Andrew Ng') return ANDREW_PARTNER_REVIEWS.slice(0, MEET_REVIEWS_PANEL_COUNT);
   return [];
+}
+
+/** Org profiles and select creators use the Mission / Reviews / Instructors rail (IBM-style). */
+function usesProfileAboutCarousel(partnerName: string): boolean {
+  const entry = findDirectoryEntry(partnerName);
+  return entry?.kind === 'orgs' || partnerName === 'Andrew Ng';
 }
 
 /** Compact learner review — white card for the Reviews panel. */
@@ -1000,13 +1152,55 @@ const COMPANY_SECTION_ICONS: Record<CompanyAboutSectionId, string> = {
   socials: 'share',
 };
 
-function buildCompanyAboutSections(partnerName: string): CompanyAboutSection[] {
+function profileAboutSocialLinks(partnerName: string): { label: string; href: string }[] {
+  if (partnerName === 'Andrew Ng') {
+    return [
+      { label: 'LinkedIn', href: 'https://www.linkedin.com/in/andrewyng' },
+      { label: 'X', href: 'https://x.com/AndrewYNg' },
+      { label: 'YouTube', href: 'https://www.youtube.com/@DeepLearningAI' },
+    ];
+  }
+  if (partnerName === 'IBM') {
+    return [
+      { label: 'LinkedIn', href: 'https://www.linkedin.com/company/ibm' },
+      { label: 'X', href: 'https://x.com/IBM' },
+      { label: 'YouTube', href: 'https://www.youtube.com/ibm' },
+    ];
+  }
+  return [
+    { label: 'LinkedIn', href: `https://www.linkedin.com/search/results/all/?keywords=${encodeURIComponent(partnerName)}` },
+    { label: 'X', href: `https://x.com/search?q=${encodeURIComponent(partnerName)}` },
+  ];
+}
+
+function buildProfileAboutSections(partnerName: string): CompanyAboutSection[] {
   const entry = findDirectoryEntry(partnerName);
   const mission = entry?.editorialBio ?? getEditorialBio(partnerName);
   const programCount = getPlatformProgramCount(partnerName);
   const instructor =
-    DIRECTORY.find((e) => e.name === 'Anya P.') ??
-    DIRECTORY.find((e) => e.kind === 'people' && e.name !== partnerName);
+    partnerName === 'Andrew Ng'
+      ? entry ?? DIRECTORY.find((e) => e.name === 'Andrew Ng')
+      : DIRECTORY.find((e) => e.name === 'Anya P.') ??
+        DIRECTORY.find((e) => e.kind === 'people' && e.name !== partnerName);
+
+  const missionImageUrl =
+    partnerName === 'IBM'
+      ? IBM_MISSION_IMAGE_SRC
+      : partnerName === 'Andrew Ng'
+        ? ANDREW_MISSION_IMAGE_SRC
+        : undefined;
+
+  const coursesBody =
+    partnerName === 'Andrew Ng'
+      ? `Explore ${programCount.toLocaleString()} courses and specializations — from Machine Learning and Deep Learning to Generative AI for Everyone and Agentic AI.`
+      : `Explore ${programCount.toLocaleString()} courses and professional certificates — from data analytics and Python to generative AI and cloud.`;
+
+  const instructorEyebrow =
+    partnerName === 'Andrew Ng'
+      ? 'Founder, DeepLearning.AI'
+      : instructor
+        ? `Teaches on Coursera with ${partnerName}`
+        : undefined;
 
   return [
     {
@@ -1014,21 +1208,24 @@ function buildCompanyAboutSections(partnerName: string): CompanyAboutSection[] {
       label: 'Mission',
       title: 'Mission',
       body: mission,
-      imageUrl: partnerName === 'IBM' ? IBM_MISSION_IMAGE_SRC : undefined,
+      imageUrl: missionImageUrl,
     },
     {
       id: 'reviews',
       label: 'Reviews',
       title: 'Reviews',
-      eyebrow: '4.7 average rating',
-      body: 'Learners consistently rate IBM programs among the top on Coursera — with strong completion rates on Professional Certificates and specializations.',
+      eyebrow: '4.8 average rating',
+      body:
+        partnerName === 'Andrew Ng'
+          ? 'Learners consistently rate Andrew’s courses among the highest on Coursera — with millions of enrollments across ML, deep learning, and generative AI.'
+          : `Learners consistently rate ${partnerName} programs among the top on Coursera — with strong completion rates on Professional Certificates and specializations.`,
     },
     {
       id: 'instructors',
       label: 'Instructors',
       title: instructor?.name ?? 'Instructors',
       body: instructor?.editorialBio ?? getEditorialBio(instructor?.name ?? partnerName),
-      eyebrow: instructor ? `Teaches on Coursera with ${partnerName}` : undefined,
+      eyebrow: instructorEyebrow,
       ctaLabel: instructor ? 'View courses' : undefined,
       instructor,
     },
@@ -1037,7 +1234,7 @@ function buildCompanyAboutSections(partnerName: string): CompanyAboutSection[] {
       label: 'Courses',
       title: 'Courses',
       eyebrow: `${programCount} on Coursera`,
-      body: `Explore ${programCount.toLocaleString()} courses and professional certificates — from data analytics and Python to generative AI and cloud.`,
+      body: coursesBody,
       ctaLabel: 'View courses',
     },
     {
@@ -1045,11 +1242,7 @@ function buildCompanyAboutSections(partnerName: string): CompanyAboutSection[] {
       label: 'Socials',
       title: 'Socials',
       body: `Follow ${partnerName} for program launches, challenge windows, and what is shipping next on Coursera.`,
-      socialLinks: [
-        { label: 'LinkedIn', href: 'https://www.linkedin.com/company/ibm' },
-        { label: 'X', href: 'https://x.com/IBM' },
-        { label: 'YouTube', href: 'https://www.youtube.com/ibm' },
-      ],
+      socialLinks: profileAboutSocialLinks(partnerName),
     },
   ];
 }
@@ -1070,39 +1263,39 @@ const MeetCreatorsCarousel: React.FC<{
   const [autoPaused, setAutoPaused] = useState(false);
   const reduceMotion = useReducedMotion();
 
-  const isCompanyAbout = findDirectoryEntry(partnerLabel)?.kind === 'orgs';
+  const usesAboutCarousel = usesProfileAboutCarousel(partnerLabel);
 
   const companySections = useMemo(
-    () => (isCompanyAbout ? buildCompanyAboutSections(partnerLabel) : []),
-    [isCompanyAbout, partnerLabel]
+    () => (usesAboutCarousel ? buildProfileAboutSections(partnerLabel) : []),
+    [usesAboutCarousel, partnerLabel]
   );
 
   const visibleCreators = useMemo(() => {
-    if (isCompanyAbout) return [];
+    if (usesAboutCarousel) return [];
     if (partnerLabel === 'IBM') {
       return IBM_MEET_CREATORS.map((name) => DIRECTORY.find((e) => e.name === name)).filter(
         (e): e is DirectoryEntry => e != null && e.kind === 'people'
       );
     }
     return creators.filter((e) => e.kind === 'people');
-  }, [creators, partnerLabel, isCompanyAbout]);
+  }, [creators, partnerLabel, usesAboutCarousel]);
 
-  const railItems = isCompanyAbout ? companySections : visibleCreators;
+  const railItems = usesAboutCarousel ? companySections : visibleCreators;
   const railKey = useMemo(
     () =>
-      isCompanyAbout
+      usesAboutCarousel
         ? companySections.map((s) => s.id).join('\0')
         : visibleCreators.map((c) => c.name).join('\0'),
-    [isCompanyAbout, companySections, visibleCreators]
+    [usesAboutCarousel, companySections, visibleCreators]
   );
 
   const safeIndex = railItems.length === 0 ? 0 : Math.min(activeIndex, railItems.length - 1);
-  const selectedSection = isCompanyAbout ? companySections[safeIndex] : undefined;
-  const selectedCreator = !isCompanyAbout ? visibleCreators[safeIndex] : undefined;
-  const showCoursesPanelRight = isCompanyAbout && selectedSection?.id === 'courses';
-  const showReviewsPanelRight = isCompanyAbout && selectedSection?.id === 'reviews';
+  const selectedSection = usesAboutCarousel ? companySections[safeIndex] : undefined;
+  const selectedCreator = !usesAboutCarousel ? visibleCreators[safeIndex] : undefined;
+  const showCoursesPanelRight = usesAboutCarousel && selectedSection?.id === 'courses';
+  const showReviewsPanelRight = usesAboutCarousel && selectedSection?.id === 'reviews';
   const missionImageSrc =
-    isCompanyAbout && selectedSection?.id === 'mission' ? selectedSection.imageUrl : undefined;
+    usesAboutCarousel && selectedSection?.id === 'mission' ? selectedSection.imageUrl : undefined;
   const showMissionPanelRight = Boolean(missionImageSrc);
   const featuredCompactCourses = useMemo(
     () => (showCoursesPanelRight ? sampleProductsToCompactCourses(SAMPLE_COURSES, partnerLabel) : []),
@@ -1151,20 +1344,20 @@ const MeetCreatorsCarousel: React.FC<{
   }, [railItems.length, railKey, autoPaused, reduceMotion]);
 
   if (railItems.length === 0) return null;
-  if (isCompanyAbout && !selectedSection) return null;
-  if (!isCompanyAbout && !selectedCreator) return null;
+  if (usesAboutCarousel && !selectedSection) return null;
+  if (!usesAboutCarousel && !selectedCreator) return null;
 
-  const panelKey = isCompanyAbout ? selectedSection!.id : selectedCreator!.name;
+  const panelKey = usesAboutCarousel ? selectedSection!.id : selectedCreator!.name;
   const instructor = selectedSection?.instructor;
   const heroPortrait =
     !showCoursesPanelRight &&
     !showReviewsPanelRight &&
     !showMissionPanelRight &&
-    isCompanyAbout &&
+    usesAboutCarousel &&
     selectedSection?.id === 'instructors' &&
     instructor
       ? portraitUrlForCreator(instructor)
-      : !isCompanyAbout
+      : !usesAboutCarousel
         ? portraitUrlForCreator(selectedCreator!)
         : undefined;
 
@@ -1208,7 +1401,7 @@ const MeetCreatorsCarousel: React.FC<{
               exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
               transition={MEET_CREATOR_CONTENT_SPRING}
             >
-              {isCompanyAbout && selectedSection ? (
+              {usesAboutCarousel && selectedSection ? (
                 <>
                   <motion.div className="min-w-0">
                     {selectedSection.eyebrow ? (
@@ -1374,7 +1567,7 @@ const MeetCreatorsCarousel: React.FC<{
               </AnimatePresence>
             </div>
           </div>
-        ) : !isCompanyAbout && selectedCreator ? (
+        ) : !usesAboutCarousel && selectedCreator ? (
           <div className="relative hidden w-[min(42%,300px)] shrink-0 overflow-hidden sm:block">
             <div className="absolute inset-0 flex items-center justify-center px-3 py-4">
               <Avatar name={selectedCreator.name} size="xl" />
@@ -1388,9 +1581,9 @@ const MeetCreatorsCarousel: React.FC<{
           ref={railRef}
           className="flex max-h-[280px] min-h-[200px] w-full shrink-0 flex-col gap-1.5 overflow-y-auto rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] p-2 [-ms-overflow-style:none] [scrollbar-width:thin] lg:w-[min(100%,220px)] lg:max-h-none lg:self-stretch [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--cds-color-grey-300)]"
           role="listbox"
-          aria-label={isCompanyAbout ? 'Choose a section' : 'Choose a creator'}
+          aria-label={usesAboutCarousel ? 'Choose a section' : 'Choose a creator'}
         >
-          {isCompanyAbout
+          {usesAboutCarousel
             ? companySections.map((section, i) => {
                 const on = i === safeIndex;
                 return (
@@ -1482,6 +1675,30 @@ const IBMLogoHero: React.FC = () => (
   />
 );
 
+/** Org profile hero — logo image when available, else brand wordmark. */
+const OrgLogoHero: React.FC<{ partnerName: string }> = ({ partnerName }) => {
+  const logo = partnerLogoSrc(partnerName);
+  if (logo) {
+    return (
+      <img
+        src={logo}
+        alt=""
+        role="presentation"
+        className="mb-2 block h-[24pt] w-auto max-w-full object-contain object-left"
+      />
+    );
+  }
+  const entry = findDirectoryEntry(partnerName);
+  return (
+    <p
+      className="mb-2 cds-title-md leading-none"
+      style={{ color: entry?.brand ?? 'var(--cds-color-grey-975)' }}
+    >
+      {entry?.logoLabel ?? partnerName}
+    </p>
+  );
+};
+
 const Avatar: React.FC<{ name: string; size?: 'xl' | 'lg' | 'md' | 'sm'; photoUrl?: string }> = ({
   name,
   size = 'lg',
@@ -1521,13 +1738,26 @@ const Avatar: React.FC<{ name: string; size?: 'xl' | 'lg' | 'md' | 'sm'; photoUr
   );
 };
 
+const PROFILE_VIDEO_FEED_PARTNERS = new Set(['IBM', 'Andrew Ng']);
+
 /** Re-label a feed video card so the profile partner reads as the publisher (e.g. IBM’s feed). */
 function videoPlaceholderAttributedToPartner(item: FeedPlaceholderItem, partner: string): FeedPlaceholderItem {
   if (item.type !== 'video') return item;
   const prev = item.clipCreatorName;
   const subtitle =
     prev && item.subtitle.includes(prev) ? item.subtitle.split(prev).join(partner) : item.subtitle;
-  return { ...item, clipCreatorName: partner, subtitle };
+
+  let title = prev && item.title.includes(prev) ? item.title.split(prev).join(partner) : item.title;
+  const segs = title.split(' · ').map((s) => s.trim()).filter(Boolean);
+  const clipHeads = new Set(['Course clip', 'Instructor tip', 'Q&A session', 'Project walkthrough']);
+  if (segs.length >= 2 && clipHeads.has(segs[0]!)) {
+    title =
+      segs.length >= 3
+        ? `${segs[0]} · ${partner} · ${segs[segs.length - 1]}`
+        : `${segs[0]} · ${partner}`;
+  }
+
+  return { ...item, clipCreatorName: partner, subtitle, title };
 }
 
 const FormatBadge: React.FC<{ type: FeedPlaceholderItem['type'] }> = ({ type }) => {
@@ -1910,9 +2140,9 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
     return allStreamItems.slice(0, 6);
   }, [allStreamItems, partnerName]);
 
-  /** IBM profile: same first four video placeholders as Home MiniFeed, attributed to IBM. */
+  /** IBM / Andrew Ng: same first four video placeholders as Home MiniFeed, attributed to the partner. */
   const profileFeedItems = useMemo(() => {
-    if (partnerName !== 'IBM') return createdByItems;
+    if (!PROFILE_VIDEO_FEED_PARTNERS.has(partnerName)) return createdByItems;
     return getMiniFeedSequentialVideoPlaceholders()
       .slice(0, 4)
       .map((it) => videoPlaceholderAttributedToPartner(it, partnerName));
@@ -2012,7 +2242,11 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
   const platformProgramCount = useMemo(() => getPlatformProgramCount(partnerName), [partnerName]);
   const heroTopSkills = useMemo(() => getPartnerTopSkills(partnerName), [partnerName]);
   const meetSectionHeading =
-    findDirectoryEntry(partnerName)?.kind === 'orgs' ? 'About the company' : 'Meet the creators';
+    partnerName === 'Andrew Ng'
+      ? 'About Andrew'
+      : findDirectoryEntry(partnerName)?.kind === 'orgs'
+        ? 'About the company'
+        : 'Meet the creators';
   const cohortName = `#${partnerName.replace(/\s+/g, '')}-learners`;
   const coderCommunityTag = `#${partnerName.replace(/\s+/g, '')}-Coders`;
   const careerCohortTag = partnerName === 'IBM' ? '#watsongroup' : '#CareerSwitchers';
@@ -2055,20 +2289,26 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
   };
 
   const editorialBio = getEditorialBio(partnerName);
-  const brandHex = useMemo(() => findDirectoryEntry(partnerName)?.brand ?? '#0056d2', [partnerName]);
-  const heroVideoSrc = partnerName === 'IBM' ? IBM_HERO_PREVIEW_VIDEO_SRC : undefined;
-  const heroCourseVideos = useMemo(() => getHeroCourseVideos(partnerName), [partnerName]);
-  const heroFeaturedCourse = useMemo(() => {
-    const featured = SAMPLE_COURSES[1] ?? SAMPLE_COURSES[0];
-    return featured
-      ? {
-          title: featured.title,
-          rating: featured.rating,
-          reviews: featured.reviews,
-          learners: featured.learners,
-        }
-      : { title: 'Featured course', rating: 4.8, reviews: '100K', learners: '1M' };
-  }, []);
+  const directoryEntry = findDirectoryEntry(partnerName);
+  const isOrgProfile = directoryEntry?.kind === 'orgs';
+  const brandHex = useMemo(() => directoryEntry?.brand ?? '#0056d2', [directoryEntry]);
+  const heroVideoSrc =
+    getProfileHeroPreviewVideoSrc(partnerName) ??
+    (isOrgProfile ? getOrgHeroPreviewVideoSrc(partnerName) : undefined);
+  const heroCourseVideos = useMemo(
+    () =>
+      getHeroCourseVideos(
+        partnerName,
+        SAMPLE_COURSES.map((course) => ({
+          title: course.title,
+          rating: course.rating,
+          reviews: course.reviews,
+          learners: course.learners,
+          coverImage: course.coverImage,
+        }))
+      ),
+    [partnerName]
+  );
 
   return (
     <>
@@ -2100,17 +2340,18 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
             Back
           </button>
           <div className="mb-2 flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between lg:gap-10">
-            <div className="flex min-w-0 flex-1 flex-col gap-6 md:flex-row md:items-start">
-              {partnerName !== 'IBM' ? <Avatar name={partnerName} size="lg" /> : null}
+            <div className="flex min-w-0 flex-1 flex-col">
               <div className="min-w-0 flex-1">
-                {partnerName === 'IBM' ? <IBMLogoHero /> : null}
-                {partnerName === 'IBM' ? (
+                {isOrgProfile ? (
+                  partnerName === 'IBM' ? <IBMLogoHero /> : <OrgLogoHero partnerName={partnerName} />
+                ) : null}
+                {isOrgProfile ? (
                   <h1 className="sr-only">{partnerName}</h1>
                 ) : (
                   <h1 className="cds-title-lg text-[var(--cds-color-grey-975)] mb-2">{partnerName}</h1>
                 )}
                 <p className="cds-body-tertiary uppercase tracking-wide text-[var(--cds-color-grey-600)] mb-2">
-                  {findDirectoryEntry(partnerName)?.kind === 'people' ? 'Creator' : partnerName}
+                  {directoryEntry?.kind === 'people' ? 'Creator' : partnerName}
                 </p>
                 <p className="cds-body-secondary text-[var(--cds-color-grey-700)] max-w-2xl mb-4 font-normal leading-relaxed">
                   {editorialBio}
@@ -2146,6 +2387,7 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
                       </span>{' '}
                       courses and programs on Coursera
                     </p>
+                    <HeroCourseEnrollmentsStat partnerName={partnerName} />
                     {partnerName === 'IBM' ? <IbmCourseCompletionsCounter compact /> : null}
                   </div>
                 </div>
@@ -2164,7 +2406,7 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
       </section>
 
       <div className="max-w-[1200px] mx-auto px-4 md:px-8 py-10">
-        {meetCreators.length > 0 || findDirectoryEntry(partnerName)?.kind === 'orgs' ? (
+        {usesProfileAboutCarousel(partnerName) || meetCreators.length > 0 ? (
           <section className="mb-10" aria-labelledby="partner-spotlight-heading">
             <h2 id="partner-spotlight-heading" className="cds-subtitle-lg mb-4 text-[var(--cds-color-grey-975)]">
               {meetSectionHeading}
@@ -2221,7 +2463,7 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
         {profileChallenges.length > 0 ? (
           <section className="mb-10" aria-labelledby="challenges-heading">
             <h2 id="challenges-heading" className="cds-subtitle-lg mb-4 text-[var(--cds-color-grey-975)]">
-              Challenges
+              Challenges by {isOrgProfile ? partnerName : partnerName.split(' ')[0]}
             </h2>
             <ChallengesCarousel
               challenges={profileChallenges}
@@ -2338,13 +2580,12 @@ export const CreatorProfile: React.FC<CreatorProfileProps> = ({
       open={videoPreviewOpen}
       onClose={() => setVideoPreviewOpen(false)}
       partnerName={partnerName}
-      partnerLogoSrc={partnerName === 'IBM' ? IBM_8BAR_LOGO_SRC : undefined}
+      partnerLogoSrc={isOrgProfile ? partnerLogoSrc(partnerName) : undefined}
       videos={heroCourseVideos}
-      featuredCourse={heroFeaturedCourse}
       onTryFree={
         onCourseClick
-          ? () => {
-              onCourseClick(heroFeaturedCourse.title);
+          ? (courseTitle) => {
+              onCourseClick(courseTitle);
               setVideoPreviewOpen(false);
             }
           : undefined
