@@ -1027,6 +1027,8 @@ const AppContent: React.FC = () => {
             onBack={navigateBackFromLinkout}
             onCourseClick={(title) => navigateToCourseXDP(title, activeCreatorName)}
             onNavigateToCreator={navigateToCreatorProfile}
+            onOpenAskModal={() => setAskModalOpen(true)}
+            onNavigateToQABoard={navigateToQABoard}
             onRequireSignIn={
               loggedOutFlowOn && !isLoggedIn
                 ? (prompt) => requestSignIn({ prompt, postLoginView: 'creator-profile' })

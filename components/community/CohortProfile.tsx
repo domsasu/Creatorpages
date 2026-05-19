@@ -6,6 +6,7 @@ import {
   type FeedCohortId,
 } from '../../constants/feedCohorts';
 import { buildCohortDetail } from '../../constants/cohortContent';
+import { appendFollowNotificationCta } from '../../constants/pageCopy';
 import { SAMPLE_LIVE_EVENTS, LiveEventBlock } from '../feed/LiveEventBlock';
 
 export interface CohortProfileProps {
@@ -87,7 +88,7 @@ export const CohortProfile: React.FC<CohortProfileProps> = ({
           <h1 className="cds-title-lg text-[var(--cds-color-grey-975)] mb-1">{meta.label}</h1>
           <p className="cds-body-tertiary text-[var(--cds-color-grey-600)] mb-3">{meta.pillLabel}</p>
           <p className="cds-subtitle-lg text-[var(--cds-color-grey-900)] max-w-2xl mb-4 font-normal">
-            {meta.shortDescription}
+            {appendFollowNotificationCta(meta.shortDescription)}
           </p>
           <div className="flex items-center gap-2">
             <button

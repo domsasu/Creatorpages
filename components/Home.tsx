@@ -389,7 +389,7 @@ const CreatorDiscoveryCard: React.FC<{
   };
 
   return (
-    <article className="relative isolate flex w-[216px] shrink-0 flex-col overflow-hidden rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] pt-1 shadow-[var(--cds-elevation-level0)] transition-shadow hover:shadow-[var(--cds-elevation-level2)]">
+    <article className="relative isolate flex w-[216px] shrink-0 flex-col overflow-hidden rounded-[var(--cds-border-radius-200)] border border-[var(--cds-color-grey-100)] bg-[var(--cds-color-white)] pt-1 shadow-[var(--cds-elevation-level0)] transition-[box-shadow,border-color] duration-200 hover:border-[var(--cds-color-grey-200)] hover:shadow-[var(--cds-elevation-level1)]">
       <button
         type="button"
         onClick={handleFollowClick}

@@ -117,6 +117,55 @@ html {
   }
 }
 
+/* Creator profile — hero top skills tag marquee */
+@keyframes creator-skills-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.animate-creator-skills-marquee {
+  animation: creator-skills-marquee 32s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-creator-skills-marquee {
+    animation: none;
+  }
+}
+
+/* Creator profile — hero top accent stripe (blue ↔ navy undulation) */
+@keyframes profile-accent-stripe-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+.profile-accent-stripe-animated {
+  background: linear-gradient(
+    90deg,
+    var(--cds-color-blue-700, #0f62fe) 0%,
+    var(--cds-color-blue-800, #004ecb) 18%,
+    #0a2744 38%,
+    #001e4d 50%,
+    #0a2744 62%,
+    var(--cds-color-blue-800, #004ecb) 82%,
+    var(--cds-color-blue-700, #0f62fe) 100%
+  );
+  background-size: 200% 100%;
+  animation: profile-accent-stripe-flow 5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-accent-stripe-animated {
+    animation: none;
+    background: var(--cds-color-blue-700, #0f62fe);
+    background-size: auto;
+  }
+}
+
 body {
   font-family: 'Source Sans 3', 'Source Sans Pro', sans-serif;
   font-size: 1rem;
